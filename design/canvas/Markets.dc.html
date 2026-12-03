@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Airbag: touch markets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#101418}a:hover{color:#3B4148}
+nav a:hover{background:#F1F3F5}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #101418;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 1120px; background: #FFFFFF; color: #101418; font-family: Manrope, system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 32px; border-bottom: 1px solid #E3E7EB">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #101418; text-decoration: none">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="9" fill="#FFD84A" stroke="#101418" stroke-width="2"></rect><path d="M8 19a7 7 0 0 1 14 0" fill="none" stroke="#101418" stroke-width="2.4" stroke-linecap="round"></path><circle cx="15" cy="19" r="2.4" fill="#101418"></circle></svg>
+<span style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em">Airbag</span>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="Main.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Protect</a>
+<a href="Trade.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Trade</a>
+<a href="Markets.dc.html" aria-current="page" style="padding: 10px 14px; border-radius: 10px; background: #101418; color: #FFFFFF; font-weight: 700; text-decoration: none">Markets</a>
+<a href="Pool.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Pool</a>
+<a href="Activity.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Activity</a>
+</nav>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #E3E7EB; border-radius: 10px; font-weight: 700; font-variant-numeric: tabular-nums">SOL $150.20 <span style="font-size: 12px; font-weight: 600; color: #56606B">Pyth</span></span>
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 1.5px solid #101418; border-radius: 10px; background: #FFFFFF; color: #101418; font-size: 15px; font-weight: 700">7xKX…9fQa</button>
+</div>
+</header>
+<main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px">
+<div style="flex: 1 1 420px; min-width: 0">
+<h1 style="margin: 0; font-size: 40px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em">Will {{asset}} touch…?</h1>
+<p style="margin: 8px 0 0; max-width: 60ch; color: #3B4148">Pick a price and a deadline. If Pyth shows {{asset}} at that price at any moment before the deadline, each Yes share pays $1, within seconds.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px">
+<div role="group" aria-label="Asset" style="display: flex; gap: 6px">
+<sc-for list="{{assets}}" as="c" hint-placeholder-count="3">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="min-width: 60px; min-height: 44px; padding: 0 12px; border: 2px solid {{c.bd}}; border-radius: 10px; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 800">{{c.label}}</button>
+</sc-for>
+</div>
+<div role="group" aria-label="Deadline" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{dls}}" as="c" hint-placeholder-count="3">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="min-height: 52px; padding: 4px 12px; border: 2px solid {{c.bd}}; border-radius: 10px; background: {{c.bg}}; color: {{c.fg}}; text-align: left; font-size: 14px">
+<span style="display: block; font-weight: 800">{{c.label}}</span>
+<span style="display: block; font-size: 12px; color: {{c.sfg}}">{{c.sub}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px">
+<section aria-label="Price levels" style="flex: 999 1 560px; min-width: 0">
+<div style="display: grid; grid-template-columns: 6.8em minmax(0, 1fr) 7.5em; gap: 14px; padding-bottom: 8px; border-bottom: 1px solid #E3E7EB; font-size: 13px; font-weight: 700; color: #56606B">
+<span>Price</span><span>Chance it's touched by {{dlLabel}}</span><span style="text-align: right">Yes, pays $1</span>
+</div>
+<div style="padding-top: 10px; font-size: 13px; font-weight: 800">If it rises to</div>
+<sc-for list="{{up}}" as="r" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 6.8em minmax(0, 1fr) 7.5em; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid #E3E7EB">
+<div style="font-variant-numeric: tabular-nums"><div style="font-size: 17px; font-weight: 800">{{r.level}}</div><div style="font-size: 12px; font-weight: 600; color: #56606B">{{r.move}}</div></div>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 5px">
+<div style="height: 10px; overflow: hidden; border-radius: 5px; background: #EEF1F4"><div style="height: 100%; width: {{r.w}}; background: #101418"></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: #56606B"><span><b style="color: #101418">{{r.chance}}</b> chance</span></div>
+</div>
+<button type="button" style="min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: #FFD84A; color: #101418; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums">Yes {{r.yes}}</button>
+</div>
+</sc-for>
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 0; font-weight: 800; font-variant-numeric: tabular-nums"><span style="flex: 1; border-top: 2px solid #101418"></span><span>{{asset}} now: {{now}}</span><span style="flex: 1; border-top: 2px solid #101418"></span></div>
+<div style="font-size: 13px; font-weight: 800">If it falls to</div>
+<sc-for list="{{down}}" as="r" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 6.8em minmax(0, 1fr) 7.5em; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid #E3E7EB">
+<div style="font-variant-numeric: tabular-nums"><div style="font-size: 17px; font-weight: 800">{{r.level}}</div><div style="font-size: 12px; font-weight: 600; color: #56606B">{{r.move}}</div></div>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 5px">
+<div style="height: 10px; overflow: hidden; border-radius: 5px; background: #EEF1F4"><div style="height: 100%; width: {{r.w}}; background: #101418"></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: #56606B"><span><b style="color: #101418">{{r.chance}}</b> chance</span><sc-if value="{{r.busy}}" hint-placeholder-val="{{ false }}"><span style="padding: 0 8px; border-radius: 999px; background: #FFF1B8; color: #101418; font-weight: 700">Busy: many perp traders are covered here</span></sc-if></div>
+</div>
+<button type="button" style="min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: #FFD84A; color: #101418; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums">Yes {{r.yes}}</button>
+</div>
+</sc-for>
+<p style="margin: 12px 0 0; font-size: 13px; color: #56606B">Yes prices include a 10% margin for the pool, or 25% at busy levels, where the pool already carries a lot of cover.</p>
+</section>
+<aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section aria-labelledby="any-h" style="display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1.5px solid #E3E7EB; border-radius: 16px">
+<h2 id="any-h" style="margin: 0; font-size: 18px; font-weight: 800">Any price you like</h2>
+<label for="lvl" style="font-size: 14px; color: #3B4148">{{asset}} price in USD</label>
+<input id="lvl" type="text" inputmode="decimal" value="{{custom}}" onChange="{{setCustom}}" style="min-height: 48px; padding: 0 12px; border: 1.5px solid #101418; border-radius: 10px; background: #FFFFFF; color: #101418; font-family: inherit; font-size: 18px; font-weight: 800">
+<p style="margin: 0; font-size: 14px">{{cq.text}}</p>
+<button type="button" style="min-height: 48px; border: 0; border-radius: 10px; background: #FFD84A; color: #101418; font-size: 15px; font-weight: 800">Buy Yes at {{cq.yes}}</button>
+</section>
+<section aria-labelledby="how-h" style="padding: 18px; border-radius: 16px; background: #F4F6F8">
+<h2 id="how-h" style="margin: 0 0 10px; font-size: 18px; font-weight: 800">How a touch market pays</h2>
+<ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<li>Each Yes share pays $1 if Pyth shows the price before the deadline.</li>
+<li>When it's touched, anyone can hand Airbag Pyth's signed price. You're paid in seconds.</li>
+<li>If the deadline passes untouched, Yes shares expire worthless.</li>
+</ol>
+</section>
+<section aria-labelledby="other-h" style="padding: 18px; border: 2px solid #101418; border-radius: 16px">
+<h2 id="other-h" style="margin: 0 0 6px; font-size: 18px; font-weight: 800">Want the other side?</h2>
+<p style="margin: 0 0 12px; font-size: 14px; color: #3B4148">The pool sells every Yes share. Fund it to earn what Yes buyers and perp traders pay.</p>
+<a href="Pool.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 10px; background: #101418; color: #FFFFFF; font-weight: 800; text-decoration: none">Go to the pool</a>
+</section>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const asset = st.asset || 'SOL';
+    const dl = st.dl || 'sun';
+    const N = (x) => {
+      const t = 1 / (1 + 0.2316419 * Math.abs(x));
+      const d = 0.3989422804014327 * Math.exp(-(x * x) / 2);
+      const p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+      return x > 0 ? 1 - p : p;
+    };
+    const touch = (S, B, sig, days) => {
+      if (B === S) return 1;
+      const T = days / 365, s = sig * Math.sqrt(T), h = (sig * sig * T) / 2, b = Math.log(B / S);
+      if (B < S) return Math.min(1, N((b + h) / s) + (S / B) * N((b - h) / s));
+      return Math.min(1, N((-b - h) / s) + (S / B) * N((-b + h) / s));
+    };
+    const usd = (n, dp) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    const fmt = (v) => usd(v, v >= 1000 || v % 1 === 0 ? 0 : 2);
+    const A = {
+      SOL: { S: 150.2, sig: 0.75, dp: 2, up: [180, 170, 160, 155], down: [145, 140, 135, 120, 105], busy: [135, 120], def: '125' },
+      BTC: { S: 98120, sig: 0.5, dp: 0, up: [115000, 110000, 105000, 100000], down: [95000, 90000, 85000, 80000, 70000], busy: [90000, 80000], def: '85000' },
+      ETH: { S: 3588, sig: 0.7, dp: 0, up: [4300, 4100, 3900, 3700], down: [3450, 3300, 3100, 2900, 2500], busy: [3300], def: '3000' }
+    };
+    const D = [
+      { id: 'today', label: 'Today', sub: 'ends 23:59 UTC', days: 0.4 },
+      { id: 'sun', label: 'Sun Dec 6', sub: 'in 3 days', days: 3.4 },
+      { id: 'dec31', label: 'Thu Dec 31', sub: 'in 4 weeks', days: 28.4 }
+    ];
+    const a = A[asset] || A.SOL;
+    const d = D.find((x) => x.id === dl) || D[1];
+    const yesOf = (p, busy) => Math.max(1, Math.min(99, Math.round(p * 100 * (busy ? 1.25 : 1.1)))) + '¢';
+    const row = (lv) => {
+      const p = touch(a.S, lv, a.sig, d.days);
+      const busy = a.busy.indexOf(lv) >= 0;
+      const mv = (lv / a.S - 1) * 100;
+      return {
+        level: fmt(lv),
+        move: (mv > 0 ? '+' : '−') + Math.abs(mv).toFixed(1) + '% from now',
+        chance: p < 0.001 ? 'under 0.1%' : (p * 100).toFixed(1) + '%',
+        w: Math.max(0.6, p * 100).toFixed(1) + '%',
+        yes: yesOf(p, busy),
+        busy: busy
+      };
+    };
+    const chip = (on) => ({ bd: on ? '#101418' : '#E3E7EB', bg: on ? '#101418' : '#FFFFFF', fg: on ? '#FFFFFF' : '#101418', sfg: on ? '#C9D0D7' : '#56606B', pressed: on ? 'true' : 'false' });
+    const assets = ['SOL', 'BTC', 'ETH'].map((x) => Object.assign({ label: x, pick: () => this.setState({ asset: x, custom: undefined }) }, chip(x === asset)));
+    const dls = D.map((x) => Object.assign({ label: x.label, sub: x.sub, pick: () => this.setState({ dl: x.id }) }, chip(x.id === d.id)));
+    const custom = st.custom === undefined ? a.def : st.custom;
+    const cv = parseFloat(String(custom).replace(/[^0-9.]/g, ''));
+    let cq;
+    if (!cv || cv <= 0) {
+      cq = { text: 'Type a price to get a quote.', yes: '—' };
+    } else {
+      const p = touch(a.S, cv, a.sig, d.days);
+      cq = {
+        text: asset + (cv < a.S ? ' falling to ' : ' rising to ') + fmt(cv) + ' by ' + d.label + ': ' + (p < 0.001 ? 'under 0.1%' : (p * 100).toFixed(1) + '%') + ' chance.',
+        yes: yesOf(p, false)
+      };
+    }
+    return {
+      asset: asset,
+      now: usd(a.S, a.dp),
+      dlLabel: d.label,
+      up: a.up.map(row),
+      down: a.down.map(row),
+      assets: assets,
+      dls: dls,
+      custom: custom,
+      setCustom: (e) => this.setState({ custom: e.target.value }),
+      cq: cq
+    };
+  }
+}
+</script>
+</body>
+</html>

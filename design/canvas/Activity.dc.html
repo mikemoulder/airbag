@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Airbag: payouts and activity</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#101418}a:hover{color:#3B4148}
+nav a:hover{background:#F1F3F5}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #101418;outline-offset:2px}
+th{font-size:13px;font-weight:700;color:#56606B;text-align:left;padding:10px 12px;border-bottom:1px solid #E3E7EB;white-space:nowrap}
+td{padding:12px;border-bottom:1px solid #E3E7EB;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="min-height: 1100px; background: #FFFFFF; color: #101418; font-family: Manrope, system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 32px; border-bottom: 1px solid #E3E7EB">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #101418; text-decoration: none">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="9" fill="#FFD84A" stroke="#101418" stroke-width="2"></rect><path d="M8 19a7 7 0 0 1 14 0" fill="none" stroke="#101418" stroke-width="2.4" stroke-linecap="round"></path><circle cx="15" cy="19" r="2.4" fill="#101418"></circle></svg>
+<span style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em">Airbag</span>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="Main.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Protect</a>
+<a href="Trade.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Trade</a>
+<a href="Markets.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Markets</a>
+<a href="Pool.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Pool</a>
+<a href="Activity.dc.html" aria-current="page" style="padding: 10px 14px; border-radius: 10px; background: #101418; color: #FFFFFF; font-weight: 700; text-decoration: none">Activity</a>
+</nav>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #E3E7EB; border-radius: 10px; font-weight: 700; font-variant-numeric: tabular-nums">SOL $150.20 <span style="font-size: 12px; font-weight: 600; color: #56606B">Pyth</span></span>
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 1.5px solid #101418; border-radius: 10px; background: #FFFFFF; color: #101418; font-size: 15px; font-weight: 700">7xKX…9fQa</button>
+</div>
+</header>
+<main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 28px">
+<section aria-labelledby="paid-h" style="display: flex; flex-wrap: wrap; gap: 20px 40px; padding: 28px; border-radius: 20px; background: #FFD84A; color: #101418">
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 700">Mon Nov 30, 3:13:30am UTC</div>
+<h1 id="paid-h" style="margin: 0; font-size: 48px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em">Airbag paid you $1,000.00</h1>
+<p style="margin: 0; max-width: 52ch; font-size: 16px">Your SOL-PERP 10x long was covered. Pyth showed SOL at $135.61, below your level of $135.75, so $1,000 USDC went to your wallet. You didn't have to do anything.</p>
+</div>
+<dl style="flex: 1 1 380px; min-width: 0; margin: 0; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 8px 18px; align-content: start; padding: 18px; border-radius: 14px; background: #FFFFFF; font-size: 14px">
+<dt style="color: #3B4148">Price proof</dt><dd style="margin: 0; font-weight: 700">Pyth SOL/USD $135.61 at 03:13:30 UTC</dd>
+<dt style="color: #3B4148">Signature</dt><dd style="margin: 0; font-weight: 700">Checked on Solana: published by Pyth</dd>
+<dt style="color: #3B4148">Sent in by</dt><dd style="margin: 0; font-weight: 700">Keeper bot 9pQx…L2aT, paid a $1.00 tip</dd>
+<dt style="color: #3B4148">Touch to payout</dt><dd style="margin: 0; font-weight: 700">1.4 seconds</dd>
+<dt style="color: #3B4148">Transaction</dt><dd style="margin: 0; font-weight: 700">5HqT…x2Lm</dd>
+<dd style="grid-column: 1 / -1; margin: 6px 0 0"><button type="button" style="min-height: 44px; padding: 0 14px; border: 1.5px solid #101418; border-radius: 10px; background: #FFFFFF; color: #101418; font-size: 14px; font-weight: 800">View on a Solana explorer</button></dd>
+</dl>
+</section>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px">
+<section aria-labelledby="yc-h" style="flex: 999 1 600px; min-width: 0">
+<h2 id="yc-h" style="margin: 0 0 12px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em">Your cover</h2>
+<div style="overflow-x: auto; border: 1.5px solid #E3E7EB; border-radius: 14px">
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr><th>Position</th><th>Pays if Pyth shows</th><th>Payout</th><th>Length</th><th>Fee</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><b>SOL-PERP</b> 10x long</td><td>SOL ≤ $135.75</td><td>$1,000</td><td>1 day, renewing</td><td>$11.54</td><td><span style="padding: 3px 10px; border-radius: 999px; background: #FFD84A; font-size: 13px; font-weight: 800">Paid $1,000</span></td></tr>
+<tr><td><b>BTC-PERP</b> 5x long</td><td>BTC ≤ $78,407</td><td>$1,600</td><td>1 day, renewing</td><td>$0.80/day</td><td><span style="padding: 3px 10px; border: 1.5px solid #101418; border-radius: 999px; font-size: 13px; font-weight: 800">Active to Fri 14:00</span></td></tr>
+<tr><td><b>ETH-PERP</b> 4x short</td><td>ETH ≥ $4,506.90</td><td>$1,000</td><td>1 week</td><td>$18.30</td><td style="color: #56606B">Ended, not touched</td></tr>
+<tr><td><b>SOL-PERP</b> 5x long</td><td>SOL ≤ $120.75</td><td>$500</td><td>3 days</td><td>$0.87</td><td style="color: #56606B">Ended, not touched</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section aria-labelledby="all-h" style="flex: 1 1 340px; min-width: 0">
+<h2 id="all-h" style="margin: 0 0 12px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em">Across Airbag</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<li style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E3E7EB"><span aria-hidden="true" style="flex: none; width: 12px; height: 12px; margin-top: 6px; border-radius: 50%; background: #FFD84A; box-shadow: inset 0 0 0 2px #101418"></span><span style="min-width: 0"><b>SOL touched $135.75</b><span style="display: block; font-size: 14px; color: #3B4148">41 covers paid, $86,400, 1.4s after the touch</span><span style="display: block; font-size: 13px; color: #56606B">Nov 30, 3:13am UTC</span></span></li>
+<li style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E3E7EB"><span aria-hidden="true" style="flex: none; width: 12px; height: 12px; margin-top: 6px; border-radius: 50%; background: #FFD84A; box-shadow: inset 0 0 0 2px #101418"></span><span style="min-width: 0"><b>SOL touched $133.00</b><span style="display: block; font-size: 14px; color: #3B4148">12 covers paid, $21,000</span><span style="display: block; font-size: 13px; color: #56606B">Nov 30, 3:15am UTC</span></span></li>
+<li style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E3E7EB"><span aria-hidden="true" style="flex: none; width: 12px; height: 12px; margin-top: 6px; border-radius: 50%; background: #FFD84A; box-shadow: inset 0 0 0 2px #101418"></span><span style="min-width: 0"><b>BTC touched $91,500</b><span style="display: block; font-size: 14px; color: #3B4148">6 covers paid, $14,800</span><span style="display: block; font-size: 13px; color: #56606B">Nov 27, 6:02pm UTC</span></span></li>
+<li style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E3E7EB"><span aria-hidden="true" style="flex: none; width: 12px; height: 12px; margin-top: 6px; border-radius: 50%; background: #FFD84A; box-shadow: inset 0 0 0 2px #101418"></span><span style="min-width: 0"><b>ETH touched $3,880</b><span style="display: block; font-size: 14px; color: #3B4148">9 covers paid to short traders, $12,300</span><span style="display: block; font-size: 13px; color: #56606B">Nov 21, 1:40pm UTC</span></span></li>
+</ol>
+<p style="margin: 12px 0 0; font-size: 13px; color: #56606B">Every payout links to its Pyth price and its transaction, so anyone can check it.</p>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

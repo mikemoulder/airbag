@@ -1,0 +1,461 @@
+<title>Airbag Explained</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work explainer for a beginner: calm, exact, plain words
+   IDEA a trading chart marked up like a car airbag label: black ink, and yellow wherever protection pays
+   PICTURE Alex's week: SOL's price path, the liquidation line, scrubbable in time, the payout drawn where it fires
+   COLOUR white ground, ink #101418, airbag yellow #ffd84a, loss red, slate greys; night #101418
+   TYPE Manrope 800 + Manrope
+   LAYOUT laptop: title, then chart 2/3 beside result cards 1/3; phone: title, chart, scrubber, cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e9edf1);--mut:light-dark(#56606b,#9ba6b1);--line:light-dark(#e3e7eb,#2a333d);--soft:light-dark(#f3f5f7,#182029);--fut:light-dark(#c5ccd3,#3e4955);--red:light-dark(#d4343a,#ff6d72);--y:#ffd84a;--yink:#101418;--ysub:#3b4148}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band+.band{border-top:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+h2{font-size:clamp(24px,3vw,31px);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;max-width:30ch}
+p{margin:0 0 12px;max-width:62ch}
+a{color:inherit}
+.lede{font-size:18px;color:var(--mut);max-width:64ch}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hero{display:grid;gap:20px;margin-top:22px}
+.cap{font-weight:700;font-size:15px;margin:0 0 8px}
+figure{margin:0}
+.fig{position:relative;height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.sm{height:210px}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;font:13px Manrope,system-ui,sans-serif;fill:var(--ink)}
+.tick{fill:var(--mut)}
+.b{font-weight:700}
+.callt{font-weight:800}
+.liqt{fill:var(--red);font-weight:700}
+.grid{stroke:var(--line)}
+.lead{stroke:var(--mut)}
+.liq{stroke:var(--red);stroke-width:1.5;stroke-dasharray:6 5}
+.fut{fill:none;stroke:var(--fut);stroke-width:2}
+.past{fill:none;stroke:var(--ink);stroke-width:2.25;stroke-linejoin:round}
+.hit{fill:var(--y);stroke:var(--yink);stroke-width:2}
+.miss{fill:var(--bg);stroke:var(--red);stroke-width:2.5}
+.cur{stroke:var(--mut);stroke-dasharray:3 4}
+.chk{stroke:var(--ink);stroke-width:2}
+.dot{fill:var(--ink)}
+.watch{fill:var(--y);opacity:.24}
+.scrub{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font:700 15px Manrope,system-ui,sans-serif;cursor:pointer}
+.btn:hover{opacity:.88}
+.clock{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:7em}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1 1 180px;height:44px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--line);border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--y);border:2px solid var(--yink);cursor:grab}
+input[type=range]::-moz-range-track{height:6px;background:var(--line);border-radius:3px}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--y);border:2px solid var(--yink)}
+input[type=range]:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cards{display:grid;gap:12px;align-content:start}
+.res{border:1.5px solid var(--line);border-radius:12px;padding:14px 16px}
+.res.yel{background:var(--y);border-color:var(--y);color:var(--yink)}
+.rh{font-weight:700;font-size:15px}
+.big{font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big.neg{color:var(--red)}
+.rs{font-size:15px;margin:6px 0 0;color:var(--mut)}
+.led{list-style:none;margin:8px 0 0;padding:0;font-size:15px}
+.led li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid rgba(16,20,24,.2);padding:5px 0}
+.led b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px}
+.sys{display:grid;max-width:560px}
+.node{border:1.5px solid var(--ink);border-radius:10px;padding:10px 14px;font-weight:800;background:var(--bg)}
+.node small{display:block;font-weight:500;font-size:14px;color:var(--mut)}
+.prog{background:var(--soft)}
+.pool{margin-top:10px;background:var(--y);color:var(--yink);border-radius:8px;padding:8px 12px;font-weight:800;font-variant-numeric:tabular-nums}
+.ghost{border-style:dashed;border-color:var(--mut)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.arws{display:flex;flex-wrap:wrap;gap:0 10px}
+.arw{display:flex;align-items:stretch;gap:8px;min-height:52px;padding:4px 0 4px 16px;font-size:14px;color:var(--mut);list-style:none}
+.arw i{position:relative;flex:none;width:12px}
+.arw i::before{content:"";position:absolute;left:5px;width:2px;top:0;bottom:0;background:var(--ink)}
+.arw.dn i::before{bottom:8px}
+.arw.up i::before{top:8px}
+.arw i::after{content:"";position:absolute;left:0;border-left:6px solid transparent;border-right:6px solid transparent}
+.arw.dn i::after{bottom:0;border-top:9px solid var(--ink)}
+.arw.up i::after{top:0;border-bottom:9px solid var(--ink)}
+.arw span{align-self:center;line-height:1.25}
+.nolink{font-size:14px;color:var(--mut);margin-top:8px}
+.weeks{display:grid;gap:18px;max-width:600px}
+.wkh{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin-bottom:6px;font-size:15px}
+.wkh b{font-size:16px;min-width:7.5em}
+.dots{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:4px}
+.dots i,.lg i{aspect-ratio:1;border-radius:50%;background:var(--fut)}
+.dots i.h,.lg i.h{background:var(--y);box-shadow:inset 0 0 0 2px var(--yink)}
+.lg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;color:var(--mut);margin:4px 0 0}
+.lg i{display:inline-block;width:14px}
+.lg i+span{margin-right:12px}
+.pos{font-weight:800}
+.neg{color:var(--red);font-weight:800}
+.steps{list-style:none;margin:0;padding:0;max-width:540px}
+.step{border:1.5px solid var(--ink);border-radius:10px;padding:12px 14px}
+.step small{display:block;color:var(--mut);font-size:14px}
+.step.yel{background:var(--y);color:var(--yink);border-color:var(--yink)}
+.step.yel small{color:var(--ysub)}
+.ticket{display:grid;grid-template-columns:auto auto;justify-content:start;gap:2px 16px;margin-top:8px;padding:8px 12px;border:1.5px dashed var(--mut);border-radius:6px;font-size:14px;font-variant-numeric:tabular-nums}
+.ticket span{color:var(--mut)}
+.chkl{list-style:none;padding:0;margin:6px 0 0;font-size:15px}
+.chkl li::before{content:"✓";font-weight:800;margin-right:8px}
+.pair2{display:grid;gap:18px;margin-top:18px}
+.mini{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+.mini figcaption{font-size:15px;margin-bottom:4px}
+.out{margin:6px 0 0;font-weight:800;font-size:22px}
+.out.yel{display:inline-block;background:var(--y);color:var(--yink);padding:0 10px;border-radius:6px}
+.calc{display:grid;gap:20px;margin:18px 0}
+.ctl{margin-bottom:14px}
+.cl{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;min-width:56px;padding:0 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:700 15px Manrope,system-ui,sans-serif;cursor:pointer}
+.seg button:hover{border-color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg small{font-weight:500;opacity:.75}
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;align-content:start}
+.outs>div{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+.outs span{display:block;font-size:14px;color:var(--mut);font-weight:600}
+.outs b{display:block;font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.outs small{font-size:13px;color:var(--mut)}
+.outs .yel{background:var(--y);border-color:var(--y);color:var(--yink)}
+.outs .yel span,.outs .yel small{color:var(--ysub)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:14px;color:var(--mut);font-weight:700;padding-block:9px}
+tbody th{color:var(--ink);text-align:left;font-size:15px}
+thead th:first-child{text-align:left}
+tbody th small{color:var(--mut);font-weight:500;font-size:13px;margin-left:4px}
+td.sel{background:var(--y);color:var(--yink);font-weight:800}
+td.no{color:var(--mut)}
+.cb{width:100%;min-height:36px;border:0;background:none;color:inherit;font:inherit;text-align:right;cursor:pointer;padding:0}
+.find{background:var(--soft);border-radius:10px;padding:14px 16px;max-width:none;margin-top:16px}
+.rules{padding-left:20px;margin:0}
+.rules li{margin-bottom:8px}
+.lad{max-width:600px}
+.lhead,.lrow{display:grid;grid-template-columns:5.6em minmax(0,1fr) 5.4em;gap:10px;align-items:center}
+.lhead{font-size:13px;color:var(--mut);font-weight:700;border-bottom:1px solid var(--line);padding-bottom:6px}
+.lhead span:last-child{text-align:right}
+.lrow{padding:6px 0;border-bottom:1px solid var(--line)}
+.lv{font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.lv small,.amt small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
+.track{height:16px;background:var(--soft);border-radius:4px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--fut)}
+.lrow.on .track i{background:var(--y);box-shadow:inset 0 0 0 1.5px var(--yink)}
+.amt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.crash{display:flex;align-items:center;gap:10px;color:var(--red);font-weight:800;font-size:14px;padding:6px 0;white-space:nowrap}
+.crash::before,.crash::after{content:"";flex:1;border-top:2px dashed var(--red)}
+.meter{height:14px;background:var(--soft);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-top:14px}
+.meter i{display:block;height:100%;background:var(--ink)}
+.lsum{font-size:15px;margin-top:8px}
+.foot p{max-width:90ch}
+@media(min-width:600px) and (max-width:899px){.cards{grid-template-columns:1fr 1fr}.cards>p{grid-column:1/-1}}
+@media(min-width:700px){.pair2{grid-template-columns:1fr 1fr}}
+@media(min-width:880px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}#week{height:420px}.calc{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}}
+@media(max-width:600px){table{font-size:13px}th,td{padding-inline:4px}th{font-size:13px}.lhead,.lrow{grid-template-columns:4.6em minmax(0,1fr) 5em}}
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <h1>How Airbag works</h1>
+    <p class="lede">Insurance against getting liquidated on Solana perps. Alex pays a small fee. If SOL's price touches Alex's liquidation price before the cover ends, Airbag pays Alex back automatically.</p>
+    <div class="hero">
+      <figure>
+        <figcaption class="cap">Alex's week: a dip at 3am Wednesday liquidates the trade, then SOL recovers</figcaption>
+        <div class="fig" id="week" role="img" aria-label="SOL's price over one week. It starts at $150, dips to $119.60 early Wednesday, touching Alex's liquidation price of $121, and recovers to $152 by Sunday. Airbag pays $1,000 at the moment of the touch."></div>
+        <div class="scrub">
+          <button class="btn" id="play" type="button">Replay the week</button>
+          <label for="t" class="sr">Time in the week</label>
+          <input id="t" type="range" min="0" max="168" step="0.25" value="168">
+          <span class="clock" id="clock">Sun 11:59pm</span>
+        </div>
+      </figure>
+      <div class="cards">
+        <div class="res">
+          <div class="rh">Without cover</div>
+          <div class="big neg" id="noc">−$1,000</div>
+          <p class="rs" id="nocs">Liquidated <span class="tt">Wed 3:12am</span>. The $1,000 is gone, and SOL's recovery comes too late.</p>
+        </div>
+        <div class="res yel">
+          <div class="rh">With Airbag</div>
+          <div class="big">−$45</div>
+          <ul class="led">
+            <li><span>Cover fee</span><b>−$45</b></li>
+            <li id="l2"><span>Liquidated</span><b>−$1,000</b></li>
+            <li id="l3"><span>Airbag pays</span><b>+$1,000</b></li>
+            <li id="l4" hidden><span>Cover active until Sunday midnight</span></li>
+          </ul>
+        </div>
+        <p class="mut small">Alex's setup: $1,000 margin on a 5x long, opened at $150, so liquidation is at about $121. A week of cover for the full $1,000 costs $45. Drag the slider to step through the week.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>Airbag only watches the price, never the exchange</h2>
+      <p>Alex trades on a perp exchange as usual. Separately, Alex buys cover from Airbag, a program on Solana that holds a pool of USDC.</p>
+      <p>People who put money in the pool collect the fees. Pyth, the price feed most Solana apps use, supplies signed SOL prices.</p>
+      <p>Because Airbag only needs the price, it works with Phoenix, Jupiter, Drift or any other exchange, and doesn't need their permission. The app can still read Alex's open position to fill in the right price level automatically.</p>
+    </div>
+    <div class="sys" role="img" aria-label="Pyth sends signed prices to the Airbag program, which holds a $600,000 USDC pool. Alex pays a $45 fee into it and receives $1,000 if the price touches the level. Pool funders deposit USDC and earn the fees. Alex's trade sits on a separate perp exchange that Airbag never talks to.">
+      <div class="node">Pyth price feed<small>signs SOL's price several times a second</small></div>
+      <div class="arw dn"><i></i><span>signed prices</span></div>
+      <div class="node prog">Airbag program<small>runs on Solana; holds the pool and enforces the rules</small><div class="pool">Pool: $600,000 USDC</div></div>
+      <div class="pair">
+        <div>
+          <div class="arws"><div class="arw up"><i></i><span>$45 fee</span></div><div class="arw dn"><i></i><span>$1,000 if touched</span></div></div>
+          <div class="node">Alex<small>trader</small></div>
+          <div class="arw dn"><i></i><span>opens 5x long</span></div>
+          <div class="node ghost">Perp exchange<small>Phoenix, Jupiter, Drift…</small></div>
+          <p class="nolink">No arrow to Airbag: it never needs the exchange.</p>
+        </div>
+        <div>
+          <div class="arws"><div class="arw up"><i></i><span>deposit USDC</span></div><div class="arw dn"><i></i><span>earn the fees</span></div></div>
+          <div class="node">Pool funders<small>anyone with USDC</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>Everyone's fees pay for the few who get hit</h2>
+      <p>It works like car insurance. Say 25 traders each pay $45 for a week of cover. The pool collects $1,125.</p>
+      <p>In most weeks one trader gets hit, or none, and the pool keeps the difference. In a crash week many get hit at once, and the pool funders' deposits cover the loss. Taking that risk is what the fees pay them for.</p>
+    </div>
+    <div class="weeks" id="weeks" role="img" aria-label="Three weeks of 25 covered traders. Calm week: nobody hit, pool gains $1,125. Normal week: one hit, pool gains $125. Crash week: eight hit, pool loses $6,875."></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>A payout needs a signed price, not a claim form</h2>
+      <p>Pyth signs every price it publishes. A signed price saying SOL was $120.44 at 3:13am Wednesday is proof that nobody can fake.</p>
+      <p>Anyone can hand that proof to Airbag: a bot, Alex, or a stranger. Whoever does it first gets a small tip, so bots compete to do it within seconds.</p>
+      <p>Airbag checks the proof and pays in the same step. Nobody has to approve it, and Alex can be asleep.</p>
+    </div>
+    <ol class="steps">
+      <li class="step"><b>1. Pyth publishes a signed price</b>
+        <div class="ticket"><span>SOL/USD</span><b>$120.44</b><span>Time</span><b>Wed 3:13:30am</b><span>Signed by</span><b>Pyth</b></div></li>
+      <li class="arw dn"><i></i><span>anyone can pick it up, even hours later</span></li>
+      <li class="step"><b>2. Someone sends it to Airbag</b><small>a bot, Alex, or a stranger, for a $1 tip</small></li>
+      <li class="arw dn"><i></i><span>Airbag runs three checks</span></li>
+      <li class="step"><b>3. Airbag checks</b>
+        <ul class="chkl"><li>The signature is really Pyth's</li><li>The time is inside Alex's cover window</li><li>The price is at or below $121</li></ul></li>
+      <li class="arw dn"><i></i><span>all three pass</span></li>
+      <li class="step yel"><b>4. $1,000 USDC lands in Alex's wallet</b><small>seconds after the touch</small></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Bybit checks once at the end. Airbag watches the whole week.</h2>
+    <p>Bybit's Perp Protect, the closest existing product, only pays if the price is at or past your level when the cover expires. Alex's dip came and went on Wednesday, so on Sunday Bybit would see $152 and pay nothing.</p>
+    <div class="pair2">
+      <figure class="mini">
+        <figcaption><b>Bybit Perp Protect</b> <span class="mut">looks once, at expiry</span></figcaption>
+        <div class="fig sm" id="mEnd" role="img" aria-label="Same week. Bybit only checks the price at the end, $152, which is above $121, so it pays nothing even though Alex was liquidated on Wednesday."></div>
+        <p class="out">Pays $0</p>
+      </figure>
+      <figure class="mini">
+        <figcaption><b>Airbag</b> <span class="mut">watches every price in the window</span></figcaption>
+        <div class="fig sm" id="mWin" role="img" aria-label="Same week. Airbag watches the whole week, sees the touch on Wednesday, and pays $1,000."></div>
+        <p class="out yel">Pays $1,000</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Cover is cheap when it's short or the leverage is low</h2>
+    <p>The fee is the chance that SOL touches the level before the cover ends, times the $1,000 payout, plus a 10% margin for the pool. That chance depends on three things: how far away the level is, how long the cover lasts, and how much SOL is swinging.</p>
+    <div class="calc">
+      <div>
+        <div class="ctl"><span class="cl">Leverage (opened at $150)</span><div class="seg" id="sLev"></div></div>
+        <div class="ctl"><span class="cl">Cover length</span><div class="seg" id="sDays"></div></div>
+        <div class="ctl"><span class="cl">How much SOL is swinging (yearly volatility)</span><div class="seg" id="sMood"></div></div>
+      </div>
+      <div class="outs">
+        <div><span>Liquidation price</span><b id="oLiq">$120.75</b><small id="oLiqS">19.5% below $150</small></div>
+        <div><span>Chance SOL touches it</span><b id="oP">4.1%</b><small id="oPS">within 1 week</small></div>
+        <div class="yel"><span>Cover for $1,000</span><b id="oC">$45</b><small>paid once, up front</small></div>
+      </div>
+    </div>
+    <p class="cap" id="tcap">Fee for $1,000 of cover with SOL swinging normally. Tap a cell to pick it.</p>
+    <div class="scroll"><table id="tbl"></table></div>
+    <p class="mut small">— means not offered: the level is more likely than not to be touched.</p>
+    <p class="find"><b>What this tells us:</b> at 10x, a week of cover costs about $389 per $1,000, because a 9.5% drop within a week is common for SOL. One day costs about $13. So Airbag should sell cover a day at a time and renew it automatically.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>A crash hits many levels at once, so the pool never sells more than it holds</h2>
+      <p>Liquidation prices bunch up. Lots of traders open near the same price with the same leverage, so one big drop touches all of their levels together.</p>
+      <p>Airbag has two rules for that:</p>
+      <ol class="rules">
+        <li><b>Never sell more cover than the pool holds.</b> Even a crash through every level gets paid in full.</li>
+        <li><b>Busy levels cost more,</b> like seats on a nearly full flight. That spreads cover out and pays the pool more for the risk it carries.</li>
+      </ol>
+    </div>
+    <div class="lad">
+      <div class="ctl"><label for="crash" class="cl">SOL falls <span id="cv">22%, to $117</span></label><input id="crash" type="range" min="0" max="50" step="1" value="22"></div>
+      <div class="lhead"><span>Level</span><span>Cover sold at this level</span><span>Amount</span></div>
+      <div id="rows"></div>
+      <div class="meter" role="img" aria-label="Share of the pool paid out"><i id="mPaid"></i></div>
+      <p class="lsum" id="lsum"></p>
+    </div>
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap">
+    <p class="mut small">Airbag is a working name and every number here is an example. Fees use the standard formula for the chance a price touches a level before a deadline, with SOL's volatility as the input. Liquidation prices are approximate; each exchange's formula differs slightly. Bybit's product as described in <a href="https://www.bybit.com/en/learn/bybit-guide/contract-insurance">Bybit's Perp Protect guide</a>.</p>
+  </div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const N=x=>{const t=1/(1+0.2316419*Math.abs(x));const d=0.3989422804014327*Math.exp(-(x*x)/2);const p=d*t*(0.31938153+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return x>0?1-p:p;};
+const touch=(S,B,sig,days)=>{const T=days/365,b=Math.log(B/S),s=sig*Math.sqrt(T),h=sig*sig*T/2;return Math.min(1,N((b+h)/s)+(S/B)*N((b-h)/s));};
+const liqP=L=>150*(1-1/L+0.005);
+const LIQ=liqP(5);
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+
+const K=[[0,150],[12,151.6],[24,148.7],[36,152.1],[48,149.2],[50,147.6],[50.75,137.5],[51,128],[51.25,119.6],[51.75,123.8],[53,127.9],[56,131.6],[64,135.2],[76,139.4],[90,143.1],[104,146.2],[118,148.9],[132,147.8],[146,150.9],[158,149.6],[168,152.2]];
+const base=h=>{for(let i=1;i<K.length;i++){if(h<=K[i][0]){const a=K[i-1],b=K[i];return a[1]+(b[1]-a[1])*(h-a[0])/(b[0]-a[0]);}}return K[K.length-1][1];};
+const wig=h=>Math.max(0,Math.min(1,Math.abs(h-51.25)/2.5,h/6,(168-h)/6))*(0.7*Math.sin(h*0.83+1.3)+0.45*Math.sin(h*2.17+0.4)+0.25*Math.sin(h*5.3+2.2));
+const PATH=[];for(let i=0;i<=672;i++){const h=i/4;PATH.push([h,base(h)+wig(h)]);}
+let TT=168;for(let i=1;i<PATH.length;i++){if(PATH[i][1]<=LIQ){const a=PATH[i-1],b=PATH[i];TT=a[0]+(a[1]-LIQ)/(a[1]-b[1])*0.25;break;}}
+const at=h=>{const i=Math.max(0,Math.min(671,Math.floor(h*4)));const a=PATH[i],b=PATH[i+1];return a[1]+(b[1]-a[1])*(h*4-i);};
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const when=h=>{h=Math.max(0,Math.min(h,167.99));const d=Math.floor(h/24),m=Math.floor((h-d*24)*60),hr=Math.floor(m/60),mi=m%60;return DN[d]+' '+(hr%12||12)+':'+String(mi).padStart(2,'0')+(hr<12?'am':'pm');};
+document.querySelectorAll('.tt').forEach(e=>{e.textContent=when(TT);});
+
+const drawWeek=(el,mode,t)=>{
+  const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
+  const hero=mode==='hero',sm=W<520;
+  const m=hero?{l:46,r:12,t:14,b:28}:{l:8,r:8,t:30,b:22};
+  const lo=hero?112:113,hi=hero?166:160;
+  const X=h=>m.l+(W-m.l-m.r)*h/168,Y=p=>m.t+(H-m.t-m.b)*(hi-p)/(hi-lo);
+  const pts=a=>a.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' ');
+  const yL=Y(LIQ),xT=X(TT),endP=at(168);
+  let s='';
+  if(hero){
+    for(const v of [120,130,140,150,160])s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">$${v}</text>`;
+    for(let i=1;i<7;i++)s+=`<line class="grid" x1="${X(i*24)}" x2="${X(i*24)}" y1="${H-m.b}" y2="${H-m.b+6}"/>`;
+    DN.forEach((d,i)=>{s+=`<text class="tick" x="${X(i*24+12)}" y="${H-8}" text-anchor="middle">${sm?d[0]:d}</text>`;});
+  }else{
+    s+=`<text class="tick" x="${m.l}" y="${H-6}">Mon</text><text class="tick" x="${W-m.r}" y="${H-6}" text-anchor="end">Sun</text>`;
+  }
+  if(mode==='win')s+=`<rect class="watch" x="${X(0)}" y="${m.t}" width="${X(168)-X(0)}" height="${H-m.t-m.b}"/>`;
+  s+=`<line class="liq" x1="${m.l}" x2="${W-m.r}" y1="${yL}" y2="${yL}"/>`;
+  if(hero){
+    s+=`<text class="liqt" x="${W-m.r}" y="${yL-7}" text-anchor="end">${sm?'Liquidation $121':"Alex's liquidation price $121"}</text>`;
+    s+=`<polyline class="fut" points="${pts(PATH)}"/>`;
+    const past=PATH.filter(q=>q[0]<=t);past.push([t,at(t)]);
+    s+=`<polyline class="past" points="${pts(past)}"/>`;
+    s+=`<line class="lead" x1="${X(0)}" x2="${X(0)}" y1="${m.t+19}" y2="${Y(150)-7}"/><circle class="dot" cx="${X(0)}" cy="${Y(150)}" r="5"/><text class="b" x="${X(0)+6}" y="${m.t+14}">${sm?'Opens 5x long at $150':'Mon: opens 5x long at $150 and buys cover'}</text>`;
+    if(t>=TT)s+=`<circle class="hit" cx="${xT}" cy="${yL}" r="8"/><text class="callt" x="${xT+14}" y="${yL+22}">${sm?'Airbag pays $1,000':'Liquidated. Airbag pays $1,000'}</text><text class="tick" x="${xT+14}" y="${yL+40}">${sm?when(TT):when(TT)+', SOL touches $121'}</text>`;
+    if(t>=167.9)s+=`<circle class="dot" cx="${X(168)}" cy="${Y(endP)}" r="4.5"/><text class="b" x="${X(168)-4}" y="${Y(endP)-12}" text-anchor="end">Sun: back at $${Math.round(endP)}</text>`;
+    else{const xc=X(t),r=xc>W*0.7;s+=`<line class="cur" x1="${xc}" x2="${xc}" y1="${m.t+24}" y2="${H-m.b}"/><circle class="dot" cx="${xc}" cy="${Y(at(t))}" r="4.5"/><text class="b" x="${xc+(r?-6:6)}" y="${m.t+38}" text-anchor="${r?'end':'start'}">$${at(t).toFixed(2)}</text>`;}
+  }else{
+    s+=`<text class="liqt" x="${W-m.r}" y="${yL-6}" text-anchor="end">liquidation $121</text>`;
+    s+=`<polyline class="past" points="${pts(PATH.filter((q,i)=>i%2===0))}"/>`;
+    if(mode==='end'){
+      s+=`<circle class="miss" cx="${xT}" cy="${yL}" r="6"/><text class="liqt" x="${xT+12}" y="${yL+19}">liquidated, no payout</text>`;
+      s+=`<line class="chk" x1="${X(168)}" x2="${X(168)}" y1="${m.t-6}" y2="${H-m.b}"/><circle class="dot" cx="${X(168)}" cy="${Y(endP)}" r="4.5"/><text class="b" x="${X(168)-8}" y="${m.t-12}" text-anchor="end">checks here only: $${Math.round(endP)}</text>`;
+    }else{
+      s+=`<circle class="hit" cx="${xT}" cy="${yL}" r="7"/><text class="callt" x="${xT+12}" y="${yL+19}">touched: pays $1,000</text><text class="b" x="${m.l}" y="${m.t-12}">watching every price, Mon to Sun</text>`;
+    }
+  }
+  el.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+};
+
+const fW=$('#week'),fE=$('#mEnd'),fN=$('#mWin'),rng=$('#t');
+let T=168,raf=0;
+const upd=()=>{
+  const hit=T>=TT;
+  const no=$('#noc');no.textContent=hit?'−$1,000':'$0';no.classList.toggle('neg',hit);
+  $('#nocs').textContent=hit?'Liquidated '+when(TT)+'. The $1,000 is gone, and SOL\'s recovery comes too late.':'Trade open. Nothing lost yet.';
+  $('#l2').hidden=!hit;$('#l3').hidden=!hit;$('#l4').hidden=hit;
+  $('#clock').textContent=when(T);
+};
+const setT=v=>{T=v;rng.value=String(v);drawWeek(fW,'hero',T);upd();};
+rng.addEventListener('input',()=>{cancelAnimationFrame(raf);setT(+rng.value);});
+$('#play').addEventListener('click',()=>{
+  cancelAnimationFrame(raf);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){setT(168);return;}
+  const t0=performance.now(),dur=7000;
+  const step=n=>{const k=Math.min(1,(n-t0)/dur);setT(168*k);if(k<1)raf=requestAnimationFrame(step);};
+  raf=requestAnimationFrame(step);
+});
+const ro=new ResizeObserver(()=>{drawWeek(fW,'hero',T);drawWeek(fE,'end');drawWeek(fN,'win');});
+[fW,fE,fN].forEach(e=>ro.observe(e));
+upd();
+
+const HITS=[['Calm week',[]],['Normal week',[12]],['Crash week',[2,5,6,11,14,17,20,23]]];
+$('#weeks').innerHTML=HITS.map(([name,h])=>{const net=25*45-h.length*1000;let d='';for(let i=0;i<25;i++)d+=`<i class="${h.includes(i)?'h':''}"></i>`;return `<div><div class="wkh"><b>${name}</b><span>${h.length} hit${h.length===1?'':'s'}</span><span class="${net<0?'neg':'pos'}">pool ${net<0?'−':'+'}${money(Math.abs(net))}</span></div><div class="dots">${d}</div></div>`;}).join('')+'<p class="lg"><i></i><span>paid $45, level never touched</span><i class="h"></i><span>level touched, paid $1,000</span></p>';
+
+const LEV=[2,3,5,10,20],DAYS=[[1,'1 day'],[3,'3 days'],[7,'1 week'],[14,'2 weeks'],[30,'30 days']],MOOD=[['calm','Calm',0.5],['normal','Normal',0.75],['wild','Wild',1.2]];
+const sel={L:5,d:7,m:'normal'};
+const sig=()=>MOOD.find(x=>x[0]===sel.m)[2];
+const fee=p=>p>0.5?'—':(p*1100<1?'<$1':'$'+Math.round(p*1100).toLocaleString('en-US'));
+const seg=(id,items,key)=>{const el=$(id);el.innerHTML=items.map(it=>`<button type="button" data-v="${it[0]}" aria-pressed="false">${it[1]}${key==='m'?` <small>${Math.round(it[2]*100)}%</small>`:''}</button>`).join('');el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel[key]=key==='m'?b.dataset.v:+b.dataset.v;calc();});};
+const calc=()=>{
+  [['#sLev','L'],['#sDays','d'],['#sMood','m']].forEach(([id,key])=>{$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(sel[key])===b.dataset.v)));});
+  const s=sig(),B=liqP(sel.L),p=touch(150,B,s,sel.d);
+  $('#oLiq').textContent='$'+B.toFixed(2);
+  $('#oLiqS').textContent=((1-B/150)*100).toFixed(1)+'% below $150';
+  $('#oP').textContent=p<0.001?'<0.1%':(p*100).toFixed(1)+'%';
+  $('#oPS').textContent='within '+DAYS.find(x=>x[0]===sel.d)[1];
+  $('#oC').textContent=p>0.5?'Not offered':fee(p);
+  $('#tcap').textContent='Fee for $1,000 of cover with SOL '+(sel.m==='calm'?'calm':sel.m==='wild'?'swinging wildly':'swinging normally')+'. Tap a cell to pick it.';
+  $('#tbl').innerHTML='<thead><tr><th>Leverage</th>'+DAYS.map(x=>`<th>${x[1]}</th>`).join('')+'</tr></thead><tbody>'+LEV.map(L=>'<tr><th>'+L+'x<small>liq $'+Math.round(liqP(L))+'</small></th>'+DAYS.map(x=>{const q=touch(150,liqP(L),s,x[0]);const on=L===sel.L&&x[0]===sel.d;return `<td class="${on?'sel':''}${q>0.5?' no':''}"><button type="button" class="cb" data-l="${L}" data-d="${x[0]}" aria-label="${L}x for ${x[1]}">${fee(q)}</button></td>`;}).join('')+'</tr>').join('')+'</tbody>';
+};
+seg('#sLev',LEV.map(v=>[v,v+'x']),'L');
+seg('#sDays',DAYS,'d');
+seg('#sMood',MOOD,'m');
+$('#tbl').addEventListener('click',e=>{const b=e.target.closest('.cb');if(!b)return;sel.L=+b.dataset.l;sel.d=+b.dataset.d;calc();});
+calc();
+
+const POOL=600000,LAD=[[143,'20x',40000],[136,'10x',130000],[128,'',45000],[121,'5x',150000],[113,'',35000],[101,'3x',90000],[90,'',25000],[76,'2x',45000]];
+const MX=Math.max(...LAD.map(r=>r[2]));
+const kk=n=>'$'+Math.round(n/1000)+'k';
+const lad=()=>{
+  const d=+$('#crash').value,v=Math.round(150*(1-d/100));
+  $('#cv').textContent=d+'%, to $'+v;
+  let o='',paid=0,n=0,line=false;
+  const cut=`<div class="crash">SOL's lowest price: $${v}</div>`;
+  for(const [lv,tag,sold] of LAD){
+    if(!line&&lv<v){o+=cut;line=true;}
+    const on=lv>=v;if(on){paid+=sold;n++;}
+    o+=`<div class="lrow${on?' on':''}"><div class="lv">$${lv}<small>${tag?tag+' longs':'mixed'}</small></div><div class="track"><i style="width:${(sold/MX*100).toFixed(1)}%"></i></div><div class="amt">${kk(sold)}<small>${on?'pays out':'fee +'+Math.round(sold/POOL*200)+'%'}</small></div></div>`;
+  }
+  if(!line)o+=cut;
+  $('#rows').innerHTML=o;
+  $('#mPaid').style.width=(paid/POOL*100).toFixed(1)+'%';
+  $('#lsum').innerHTML=n?`<b>${n} level${n>1?'s':''} pay out ${money(paid)}.</b> The pool started with ${money(POOL)} and keeps ${money(POOL-paid)}. Dark bar: share of the pool paid out.`:'<b>No level is touched.</b> The pool keeps every fee.';
+};
+$('#crash').addEventListener('input',lad);
+lad();
+}
+</script>

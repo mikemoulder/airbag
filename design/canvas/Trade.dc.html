@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Airbag: open a protected trade</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#101418}a:hover{color:#3B4148}
+nav a:hover{background:#F1F3F5}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #101418;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 1080px; background: #FFFFFF; color: #101418; font-family: Manrope, system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 32px; border-bottom: 1px solid #E3E7EB">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #101418; text-decoration: none">
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="9" fill="#FFD84A" stroke="#101418" stroke-width="2"></rect><path d="M8 19a7 7 0 0 1 14 0" fill="none" stroke="#101418" stroke-width="2.4" stroke-linecap="round"></path><circle cx="15" cy="19" r="2.4" fill="#101418"></circle></svg>
+<span style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em">Airbag</span>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="Main.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Protect</a>
+<a href="Trade.dc.html" aria-current="page" style="padding: 10px 14px; border-radius: 10px; background: #101418; color: #FFFFFF; font-weight: 700; text-decoration: none">Trade</a>
+<a href="Markets.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Markets</a>
+<a href="Pool.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Pool</a>
+<a href="Activity.dc.html" style="padding: 10px 14px; border-radius: 10px; color: #101418; font-weight: 700; text-decoration: none">Activity</a>
+</nav>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #E3E7EB; border-radius: 10px; font-weight: 700; font-variant-numeric: tabular-nums">SOL $150.20 <span style="font-size: 12px; font-weight: 600; color: #56606B">Pyth</span></span>
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 1.5px solid #101418; border-radius: 10px; background: #FFFFFF; color: #101418; font-size: 15px; font-weight: 700">7xKX…9fQa</button>
+</div>
+</header>
+<main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 56px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px">
+<section aria-labelledby="m-h" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px">
+<h1 id="m-h" style="margin: 0; font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em">SOL-PERP</h1>
+<span style="padding: 2px 10px; border: 1.5px solid #101418; border-radius: 999px; font-size: 13px; font-weight: 700">Trades on Phoenix</span>
+<span style="font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums">$150.20</span>
+<span style="font-size: 14px; color: #56606B">24h: −1.2%</span>
+</div>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: #56606B">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 16px; height: 2px; background: #101418"></span>SOL, last 24 hours</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 16px; border-top: 2px dashed #C42B31"></span>This trade's liquidation {{t.liq}}</span>
+<sc-if value="{{withCover}}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 10px; border: 1px solid #D9AE00; background: #FFE58A"></span>Cover pays in this zone</span>
+</sc-if>
+</div>
+<svg viewBox="0 0 720 240" preserveAspectRatio="none" role="img" aria-label="{{chart.label}}" style="display: block; width: 100%; height: 240px; border-radius: 12px; background: #F7F8FA">
+<rect x="0" y="{{chart.zy}}" width="720" height="{{chart.zh}}" fill="#FFE58A" opacity="{{chart.zo}}"></rect>
+<line x1="0" x2="720" y1="{{chart.yl}}" y2="{{chart.yl}}" stroke="#C42B31" stroke-width="2" stroke-dasharray="7 6" vector-effect="non-scaling-stroke"></line>
+<polyline points="{{chart.pts}}" fill="none" stroke="#101418" stroke-width="2.25" stroke-linejoin="round" vector-effect="non-scaling-stroke"></polyline>
+</svg>
+</figure>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-variant-numeric: tabular-nums">
+<div style="padding: 12px 14px; border: 1.5px solid #E3E7EB; border-radius: 12px"><div style="font-size: 13px; color: #56606B">Position size</div><div style="font-size: 22px; font-weight: 800">{{t.size}}</div><div style="font-size: 13px; color: #56606B">{{t.qty}}</div></div>
+<div style="padding: 12px 14px; border: 1.5px solid #E3E7EB; border-radius: 12px"><div style="font-size: 13px; color: #56606B">Liquidation</div><div style="font-size: 22px; font-weight: 800; color: #C42B31">{{t.liq}}</div><div style="font-size: 13px; color: #56606B">a {{t.dist}} {{t.distWord}}</div></div>
+<div style="padding: 12px 14px; border: 1.5px solid #E3E7EB; border-radius: 12px"><div style="font-size: 13px; color: #56606B">If liquidated</div><div style="font-size: 22px; font-weight: 800">{{t.ifLiq}}</div><div style="font-size: 13px; color: #56606B">{{t.ifLiqSub}}</div></div>
+</div>
+<section aria-labelledby="tx-h" style="padding: 20px 22px; border: 2px solid #101418; border-radius: 16px">
+<h2 id="tx-h" style="margin: 0 0 4px; font-size: 20px; font-weight: 800">One Solana transaction</h2>
+<p style="margin: 0 0 14px; font-size: 14px; color: #56606B">Both steps happen together, or neither happens. You sign once.</p>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+<li style="display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; border-radius: 12px; background: #F4F6F8">
+<span style="flex: none; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #101418; color: #FFFFFF; font-weight: 800">1</span>
+<span style="min-width: 0"><b style="display: block">Phoenix</b>{{t.step1}}</span>
+</li>
+<sc-if value="{{withCover}}" hint-placeholder-val="{{ true }}">
+<li style="display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; border-radius: 12px; background: #FFD84A">
+<span style="flex: none; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #101418; color: #FFFFFF; font-weight: 800">2</span>
+<span style="min-width: 0"><b style="display: block">Airbag</b>{{t.step2}}</span>
+</li>
+</sc-if>
+<sc-if value="{{noCover}}" hint-placeholder-val="{{ false }}">
+<li style="display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; border: 1.5px dashed #C42B31; border-radius: 12px">
+<span style="flex: none; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #C42B31; color: #C42B31; font-weight: 800">!</span>
+<span style="min-width: 0"><b style="display: block">No cover</b>{{t.warn}}</span>
+</li>
+</sc-if>
+</ol>
+</section>
+</section>
+<section aria-labelledby="o-h" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 22px; border: 1.5px solid #E3E7EB; border-radius: 18px">
+<h2 id="o-h" style="margin: 0; font-size: 20px; font-weight: 800">New trade</h2>
+<div role="group" aria-label="Direction" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{sides}}" as="c" hint-placeholder-count="2">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="min-height: 48px; border: 2px solid {{c.bd}}; border-radius: 10px; background: {{c.bg}}; color: {{c.fg}}; font-size: 16px; font-weight: 800">{{c.label}}</button>
+</sc-for>
+</div>
+<div>
+<div style="margin-bottom: 8px; font-weight: 800">Margin</div>
+<div role="group" aria-label="Margin" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{margins}}" as="c" hint-placeholder-count="3">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="flex: 1 1 70px; min-height: 44px; border: 2px solid {{c.bd}}; border-radius: 10px; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 700">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+<div>
+<div style="margin-bottom: 8px; font-weight: 800">Leverage</div>
+<div role="group" aria-label="Leverage" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{levs}}" as="c" hint-placeholder-count="5">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="flex: 1 1 48px; min-height: 44px; border: 2px solid {{c.bd}}; border-radius: 10px; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 700">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: #FFF4C7">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; min-width: 0"><div style="font-weight: 800">Add Airbag cover</div><div style="font-size: 13px; color: #3B4148">Get your margin back if SOL touches your liquidation price.</div></div>
+<button type="button" role="switch" aria-checked="{{tg.checked}}" aria-label="Add Airbag cover" onClick="{{tg.pick}}" style="flex: none; width: 52px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: {{tg.track}}">
+<span style="display: block; width: 28px; height: 28px; margin-left: {{tg.knob}}; border-radius: 50%; background: #FFFFFF"></span>
+</button>
+</div>
+<sc-if value="{{tg.on}}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="Cover length" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{lens}}" as="l" hint-placeholder-count="3">
+<button type="button" onClick="{{l.pick}}" aria-pressed="{{l.pressed}}" style="flex: 1 1 90px; min-height: 60px; padding: 6px 10px; border: 2px solid {{l.bd}}; border-radius: 10px; background: {{l.bg}}; color: {{l.fg}}; text-align: left; font-size: 14px">
+<span style="display: block; font-weight: 800">{{l.label}}</span>
+<span style="display: block; font-size: 12px; color: {{l.sfg}}">{{l.sub}}</span>
+<span style="display: block; font-weight: 800; font-variant-numeric: tabular-nums">{{l.price}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{t.notOffered}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 13px; color: #3B4148">Cover isn't offered for this length: SOL is more likely than not to touch this price before it ends. Pick a shorter length or less leverage.</p>
+</sc-if>
+</div>
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 4px; border-top: 1px solid #E3E7EB">
+<div><div style="font-weight: 800">You pay</div><div style="font-size: 13px; color: #56606B">{{t.feeLine}}</div></div>
+<div style="font-size: 30px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">{{t.total}}</div>
+</div>
+<button type="button" style="min-height: 56px; border: 0; border-radius: 12px; background: #101418; color: #FFFFFF; font-size: 17px; font-weight: 800">{{t.cta}}</button>
+<p style="margin: 0; font-size: 13px; color: #56606B">Wallet balance: $2,340.00 USDC. Phoenix isn't available in the US, Canada or the UK.</p>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const side = st.side || 'long';
+    const margin = st.margin || 500;
+    const lev = st.lev || 10;
+    const cover = st.cover === undefined ? true : st.cover;
+    const len = st.len || '1d';
+    const N = (x) => {
+      const t = 1 / (1 + 0.2316419 * Math.abs(x));
+      const d = 0.3989422804014327 * Math.exp(-(x * x) / 2);
+      const p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+      return x > 0 ? 1 - p : p;
+    };
+    const touch = (S, B, sig, days) => {
+      const T = days / 365, s = sig * Math.sqrt(T), h = (sig * sig * T) / 2, b = Math.log(B / S);
+      if (B < S) return Math.min(1, N((b + h) / s) + (S / B) * N((b - h) / s));
+      return Math.min(1, N((-b - h) / s) + (S / B) * N((-b + h) / s));
+    };
+    const usd = (n, dp) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    const feeStr = (f) => (f < 100 ? usd(f, 2) : usd(Math.round(f), 0));
+    const feeOf = (p, pay, days) => Math.max(p * pay * 1.1, 0.0005 * pay * days);
+    const S = 150.2, sig = 0.75, long = side === 'long';
+    const liq = long ? S * (1 - 1 / lev + 0.005) : S * (1 + 1 / lev - 0.005);
+    const dist = Math.abs(liq - S) / S;
+    const size = margin * lev;
+    const qty = size / S;
+    const chip = (on) => ({ bd: on ? '#101418' : '#E3E7EB', bg: on ? '#101418' : '#FFFFFF', fg: on ? '#FFFFFF' : '#101418', pressed: on ? 'true' : 'false' });
+    const pick = (key, val) => () => this.setState({ [key]: val });
+    const sides = [['long', 'Long'], ['short', 'Short']].map((x) => Object.assign({ label: x[1], pick: pick('side', x[0]) }, chip(x[0] === side)));
+    const margins = [250, 500, 1000].map((v) => Object.assign({ label: usd(v, 0), pick: pick('margin', v) }, chip(v === margin)));
+    const levs = [2, 3, 5, 10, 20].map((v) => Object.assign({ label: v + 'x', pick: pick('lev', v) }, chip(v === lev)));
+    const LENS = [
+      { id: '1d', label: '1 day', sub: 'renews daily', days: 1 },
+      { id: '3d', label: '3 days', sub: 'one payment', days: 3 },
+      { id: '7d', label: '1 week', sub: 'one payment', days: 7 }
+    ];
+    const lens = LENS.map((L) => {
+      const p = touch(S, liq, sig, L.days);
+      return Object.assign({
+        label: L.label,
+        sub: L.sub,
+        price: p > 0.5 ? 'not offered' : feeStr(feeOf(p, margin, L.days)) + (L.id === '1d' ? '/day' : ''),
+        sfg: L.id === len ? '#C9D0D7' : '#56606B',
+        pick: pick('len', L.id)
+      }, chip(L.id === len));
+    });
+    const Ls = LENS.find((L) => L.id === len) || LENS[0];
+    const p = touch(S, liq, sig, Ls.days);
+    const offered = p <= 0.5;
+    const fee = feeOf(p, margin, Ls.days);
+    const withCover = cover && offered;
+    const total = margin + (withCover ? fee : 0);
+    const tg = { on: cover, checked: cover ? 'true' : 'false', track: cover ? '#101418' : '#9AA3AD', knob: cover ? '22px' : '2px', pick: () => this.setState({ cover: !cover }) };
+    const t = {
+      size: usd(size, 0),
+      qty: qty.toFixed(2) + ' SOL',
+      liq: usd(liq, 2),
+      dist: (dist * 100).toFixed(1) + '%',
+      distWord: long ? 'drop away' : 'rise away',
+      ifLiq: withCover ? '−' + feeStr(fee) : '−' + usd(margin, 0),
+      ifLiqSub: withCover ? 'Airbag pays back your ' + usd(margin, 0) : 'your whole margin',
+      step1: 'Open a ' + lev + 'x ' + side + ': ' + qty.toFixed(2) + ' SOL (' + usd(size, 0) + ') at market, about $150.20.',
+      step2: 'Buy ' + usd(margin, 0) + ' of cover: pays if SOL ' + (long ? 'falls' : 'rises') + ' to ' + usd(liq, 2) + ' within ' + Ls.label + '. Fee ' + feeStr(fee) + '.',
+      warn: 'A ' + (dist * 100).toFixed(1) + '% ' + (long ? 'drop' : 'rise') + ' in SOL takes your whole ' + usd(margin, 0) + '.',
+      feeLine: withCover ? usd(margin, 0) + ' margin + ' + feeStr(fee) + ' cover' : usd(margin, 0) + ' margin, no cover',
+      total: usd(total, 2),
+      cta: withCover ? 'Open protected ' + side + ' · ' + usd(total, 2) : 'Open ' + side + ' without cover · ' + usd(margin, 0),
+      notOffered: cover && !offered
+    };
+    const n = 96, W = 720, H = 240, dev = [];
+    for (let i = 0; i < n; i++) {
+      const x = i / (n - 1);
+      dev.push(0.011 * Math.sin(x * 7 + 0.6) + 0.006 * Math.sin(x * 19 + 1.7) + 0.003 * Math.sin(x * 47));
+    }
+    const prices = dev.map((d) => S * (1 + d - dev[n - 1]));
+    const lo = long ? liq * 0.98 : Math.min.apply(null, prices) * 0.99;
+    const hi = long ? Math.max.apply(null, prices) * 1.01 : liq * 1.02;
+    const y = (v) => H - 10 - ((v - lo) / (hi - lo)) * (H - 20);
+    const yl = y(liq);
+    const chart = {
+      pts: prices.map((v, i) => ((i * W) / (n - 1)).toFixed(1) + ',' + y(v).toFixed(1)).join(' '),
+      yl: yl.toFixed(1),
+      zy: long ? yl.toFixed(1) : '0',
+      zh: long ? (H - yl).toFixed(1) : yl.toFixed(1),
+      zo: withCover ? '0.75' : '0',
+      label: 'SOL over the last 24 hours with this trade’s liquidation price at ' + usd(liq, 2) + '.'
+    };
+    return { sides, margins, levs, lens, tg, t, withCover, noCover: !withCover, chart };
+  }
+}
+</script>
+</body>
+</html>
