@@ -1,0 +1,14 @@
+[package]
+name = "airbag-math"
+version = "0.1.0"
+description = "Fixed-point touch-probability pricing shared by the Airbag program, backtest and clients"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "airbag_math"
+
+[dependencies]
+
+[dev-dependencies]
+libm = "0.2"
