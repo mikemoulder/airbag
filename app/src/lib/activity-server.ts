@@ -5,7 +5,7 @@ import 'server-only';
 // signatures it has not seen. A confirmed transaction never changes, so its decoded
 // events are kept for the life of the process.
 
-import { type Signature } from '@solana/kit';
+import { type Address, type Signature } from '@solana/kit';
 
 import { AIRBAG_PROGRAM_ADDRESS, type DecodedEvent, airbagAddresses, eventsFromTransaction } from '@airbag/client';
 
@@ -23,8 +23,10 @@ export type ActivityItem = {
 const decoded = new Map<string, ActivityItem[]>();
 const FRESH_MS = 6_000;
 const MAX_NEW_PER_READ = 24;
-let latest: { at: number; items: ActivityItem[] } | null = null;
-let inflight: Promise<ActivityItem[]> | null = null;
+/** One feed per address read: the program (everything), or a single market. */
+type Feed = { at: number; items: ActivityItem[] } | null;
+const feeds = new Map<string, Feed>();
+const inflight = new Map<string, Promise<ActivityItem[]>>();
 
 /** One transaction's events, verified to come from the program's own event authority. */
 export async function transactionEvents(signature: string) {
@@ -36,8 +38,8 @@ export async function transactionEvents(signature: string) {
   return { tx, events: eventsFromTransaction(tx, eventAuthority) };
 }
 
-async function read(limit: number): Promise<ActivityItem[]> {
-  const sigs = await serverRpc.getSignaturesForAddress(AIRBAG_PROGRAM_ADDRESS, { limit, commitment: 'confirmed' }).send();
+async function read(account: Address, limit: number): Promise<ActivityItem[]> {
+  const sigs = await serverRpc.getSignaturesForAddress(account, { limit, commitment: 'confirmed' }).send();
   const ok = sigs.filter((s) => !s.err);
   let fetched = 0;
   for (const s of ok) {
@@ -65,18 +67,26 @@ async function read(limit: number): Promise<ActivityItem[]> {
   return ok.flatMap((s) => [...(decoded.get(s.signature) ?? [])].reverse());
 }
 
-export async function recentActivity(limit = 60): Promise<ActivityItem[]> {
+/**
+ * Recent events for `account`: the program by default, or one market, whose account every
+ * transaction about it writes to (open, buys, the touch proof, payouts).
+ */
+export async function recentActivity(account: Address = AIRBAG_PROGRAM_ADDRESS, limit = 60): Promise<ActivityItem[]> {
+  const latest = feeds.get(account) ?? null;
   if (latest && Date.now() - latest.at < FRESH_MS) return latest.items;
-  inflight ??= read(limit)
-    .then((items) => {
-      latest = { at: Date.now(), items };
-      return items;
-    })
-    .finally(() => {
-      inflight = null;
-    });
+  let running = inflight.get(account);
+  if (!running) {
+    running = read(account, limit)
+      .then((items) => {
+        feeds.set(account, { at: Date.now(), items });
+        if (feeds.size > 300) feeds.delete(feeds.keys().next().value as string);
+        return items;
+      })
+      .finally(() => inflight.delete(account));
+    inflight.set(account, running);
+  }
   try {
-    return await inflight;
+    return await running;
   } catch (error) {
     if (latest) return latest.items; // serve the last good read while the node recovers
     throw error;

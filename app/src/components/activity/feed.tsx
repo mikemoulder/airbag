@@ -19,8 +19,8 @@ const KIND_LABEL: Record<string, string> = {
   risk: 'Risk',
 };
 
-export function ActivityFeed({ limit = 40, only }: { limit?: number; only?: string[] }) {
-  const { data: all, error, isLoading } = useActivity();
+export function ActivityFeed({ limit = 40, only, market }: { limit?: number; only?: string[]; market?: string }) {
+  const { data: all, error, isLoading } = useActivity(market);
   const items = all?.slice(0, limit);
   const { data: board } = useBoard();
   const now = useNowSeconds();

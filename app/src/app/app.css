@@ -223,3 +223,35 @@ main > section.app-section { height: auto; min-height: 100vh; min-height: 100svh
   .cover { padding: var(--s-5); }
   .lookup__row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- market */
+.market { display: grid; gap: var(--s-7); }
+.market__head { display: grid; gap: var(--s-3); justify-items: start; }
+.market__q { max-width: 22ch; }
+.phase {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--s-3); border-radius: 999px;
+  border: 1px solid var(--line); font: 500 var(--t-small)/1 var(--font-text); font-variant-numeric: tabular-nums;
+}
+.phase--open { background: var(--surface); }
+.phase--challenge, .phase--paying-yes { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.phase--late, .phase--resolvable, .phase--paying-no { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.market__grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--s-6); align-items: start; }
+.market__main { display: grid; gap: var(--s-6); }
+.market__side { display: grid; gap: var(--s-5); }
+.market__side .ticket { position: static; }
+@media (max-width: 1023px) { .market__grid { grid-template-columns: minmax(0, 1fr); } }
+.state { display: grid; gap: var(--s-5); padding: var(--s-6); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.state__nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4) var(--s-5); margin: 0; }
+.state__nums dt, .book dt { font-size: var(--t-label); font-weight: 500; color: var(--muted); }
+.state__nums dd { margin: var(--s-1) 0 0; font-size: var(--t-card); font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) { .state__nums { grid-template-columns: 1fr 1fr; } }
+.callout { display: grid; gap: var(--s-3); padding: var(--s-5); border-radius: var(--r-md); background: color-mix(in srgb, var(--accent) 30%, var(--bg)); }
+.action { display: grid; gap: var(--s-2); justify-items: start; }
+.book { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); margin: 0; padding: var(--s-5) 0; border-block: 1px solid var(--line); }
+.book dd { margin: var(--s-1) 0 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) { .book { grid-template-columns: 1fr 1fr; } }
+.market__h2 { font: 500 var(--t-h3)/1.2 var(--font-display, var(--font-text)); letter-spacing: -0.02em; margin-bottom: var(--s-4); }
+.ticket__fields--one { grid-template-columns: minmax(0, 1fr); }
+/* A market with nothing for the side column (settled, no position here) uses the full width. */
+.market__grid:has(> .market__side:empty) { grid-template-columns: minmax(0, 1fr); }
+.market__grid:has(> .market__side:empty) .market__main { max-width: 960px; }

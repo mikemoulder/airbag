@@ -9,11 +9,12 @@ import { fromWire } from '@/lib/wire';
 
 export type { ActivityItem };
 
-export function useActivity() {
+/** The whole program's recent events, or one market's history. */
+export function useActivity(market?: string) {
   return useSWR<ActivityItem[]>(
-    'airbag:activity',
+    ['airbag:activity', market ?? 'all'],
     async () => {
-      const res = await fetch('/api/activity');
+      const res = await fetch(market ? `/api/activity?market=${market}` : '/api/activity');
       const body = fromWire<{ items?: ActivityItem[]; error?: string }>(await res.text());
       if (!res.ok || !body.items) throw new Error(body.error ?? `activity ${res.status}`);
       return body.items;

@@ -33,9 +33,10 @@ export function sendFailure(error: unknown): string {
   return e.message;
 }
 
+/** After a transaction lands: the board, the wallet, any open market page and its history. */
 export function refreshChainData(): void {
   void mutate(BOARD_KEY);
-  void mutate((key) => Array.isArray(key) && key[0] === 'airbag:account');
+  void mutate((key) => Array.isArray(key) && ['airbag:account', 'airbag:market', 'airbag:activity'].includes(key[0]));
 }
 
 export function useSend() {
