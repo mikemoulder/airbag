@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@airbag/client": "*",
+    "@next/env": "^16.5.0",
     "@solana-program/token": "0.18.0",
     "@solana/kit": "^8.6.0",
     "@solana/kit-plugin-rpc": "0.23.0",
@@ -19,6 +20,7 @@
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "swr": "^2.5.1"
   },
   "devDependencies": {

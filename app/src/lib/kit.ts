@@ -35,10 +35,4 @@ export function addresses(): Promise<AirbagAddresses> {
   return addressesPromise;
 }
 
-export function explorerTx(signature: string): string {
-  return `https://explorer.solana.com/tx/${signature}?cluster=devnet`;
-}
-
-export function explorerAddress(address: string): string {
-  return `https://explorer.solana.com/address/${address}?cluster=devnet`;
-}
+export { explorerAddress, explorerTx } from './links';

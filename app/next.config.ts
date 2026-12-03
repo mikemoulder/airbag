@@ -1,6 +1,10 @@
 import path from 'node:path';
 
+import { loadEnvConfig } from '@next/env';
 import type { NextConfig } from 'next';
+
+// One .env for the whole repo (keeper, scripts and app) lives at its root.
+loadEnvConfig(path.join(import.meta.dirname, '..'));
 
 const config: NextConfig = {
   // The program client is TypeScript source in the workspace, not a built package.
