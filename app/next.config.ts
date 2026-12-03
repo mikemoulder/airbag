@@ -13,6 +13,8 @@ const config: NextConfig = {
   outputFileTracingRoot: path.join(import.meta.dirname, '..'),
   reactStrictMode: true,
   poweredByHeader: false,
+  // The dev badge sits over the page's lower-left corner and skews the design checks.
+  devIndicators: false,
 };
 
 export default config;

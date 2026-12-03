@@ -69,7 +69,7 @@ export function WalletButton() {
     <div className="wallet" ref={box}>
       <button
         type="button"
-        className="btn btn--secondary wallet__button"
+        className="nav__link wallet__button"
         aria-expanded={open}
         aria-haspopup="true"
         disabled={warming}
