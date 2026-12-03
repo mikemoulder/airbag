@@ -4,6 +4,9 @@
 
 pub mod admin;
 pub mod faucet;
+pub mod liquidity;
+pub mod vault;
 
 pub use admin::*;
 pub use faucet::*;
+pub use liquidity::*;

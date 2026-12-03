@@ -63,4 +63,12 @@ pub mod airbag {
     pub fn risk_set_volatility(ctx: Context<RiskSetVolatility>, sigma_bps: u32) -> Result<()> {
         handle_risk_set_volatility(ctx, sigma_bps)
     }
+
+    pub fn lp_deposit(ctx: Context<LpDeposit>, amount: u64) -> Result<()> {
+        handle_lp_deposit(ctx, amount)
+    }
+
+    pub fn lp_withdraw(ctx: Context<LpWithdraw>, shares: u64) -> Result<()> {
+        handle_lp_withdraw(ctx, shares)
+    }
 }
