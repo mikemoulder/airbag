@@ -61,3 +61,7 @@ hackathon.yml
 
 # Keeper runtime state (metrics)
 keeper/.state/
+
+# App: Next.js generated types, the design skill's local build state
+app/next-env.d.ts
+app/.taste-skill/

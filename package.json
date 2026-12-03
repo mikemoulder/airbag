@@ -4,16 +4,18 @@
   "type": "module",
   "workspaces": [
     "clients/airbag",
-    "keeper"
+    "keeper",
+    "app"
   ],
   "scripts": {
     "codegen": "node scripts/codegen.mjs",
     "test:client": "npm test -w @airbag/client",
     "setup:devnet": "tsx scripts/setup-devnet.ts",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p clients/airbag && tsc --noEmit -p keeper",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p clients/airbag && tsc --noEmit -p keeper && tsc --noEmit -p app",
     "keeper": "npm start -w @airbag/keeper",
     "trade": "tsx scripts/trade.ts",
-    "receipt": "tsx scripts/receipt.ts"
+    "receipt": "tsx scripts/receipt.ts",
+    "app": "npm run dev -w @airbag/app"
   },
   "engines": {
     "node": ">=22"

@@ -1,0 +1,14 @@
+import path from 'node:path';
+
+import type { NextConfig } from 'next';
+
+const config: NextConfig = {
+  // The program client is TypeScript source in the workspace, not a built package.
+  transpilePackages: ['@airbag/client'],
+  turbopack: { root: path.join(import.meta.dirname, '..') },
+  outputFileTracingRoot: path.join(import.meta.dirname, '..'),
+  reactStrictMode: true,
+  poweredByHeader: false,
+};
+
+export default config;
