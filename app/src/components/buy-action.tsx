@@ -21,7 +21,7 @@ export function BuyAction({
   label,
   onBuy,
   opensMarket,
-  connectLabel = 'Connect a wallet to buy',
+  connectLabel = 'Buy with a Solana wallet',
   doneText = 'Bought.',
 }: {
   q: BuyQuote | null;

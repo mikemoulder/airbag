@@ -123,7 +123,7 @@ export function CoverCard({ p, board, now, nowSeconds }: { p: ProtectPosition; b
         )}
 
         {q && (
-          <dl className="ticket__quote">
+          <dl className="ticket__terms">
             <div>
               <dt>Chance of a touch</dt>
               <dd className="mono">{pct(q.probability)}</dd>
@@ -150,7 +150,7 @@ export function CoverCard({ p, board, now, nowSeconds }: { p: ProtectPosition; b
           label="Protect"
           onBuy={protect}
           opensMarket={!entry}
-          connectLabel="Connect a wallet to protect"
+          connectLabel="Buy cover with a Solana wallet"
           doneText="Protected."
         />
       </div>

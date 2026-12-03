@@ -22,8 +22,13 @@ export function Board() {
 
   if (!board || !ladder) {
     return (
-      <div className="board board--loading" aria-busy="true">
-        <p className="t-body muted">{error ? 'Devnet is not answering. Retrying every few seconds.' : 'Reading the pool and the Pyth price from devnet.'}</p>
+      <div className="ui app board fill" aria-busy="true">
+        <AppBar />
+        <div className="app__wait">
+          <p className="muted">
+            {error ? 'Devnet is not answering. Retrying every few seconds.' : 'Reading the pool and the Pyth price from devnet.'}
+          </p>
+        </div>
       </div>
     );
   }
@@ -35,58 +40,84 @@ export function Board() {
     pick !== null && pick.level === row.level && pick.deadline === ladder.deadline && pick.side === side;
 
   return (
-    <div className="board">
-      <div className="board__bar">
-        <div className="spot">
-          <span className="t-label muted">SOL on Pyth</span>
-          <span className="spot__price mono">{price(p.price, p.exponent, 4)}</span>
-          <span className="t-small muted">
+    <div className="ui app board fill">
+      <AppBar>
+        <span className="spot" aria-live="off">
+          <span className="ui-meta">SOL on Pyth</span>
+          <b className="mono spot__price">{price(p.price, p.exponent, 4)}</b>
+          <span className="ui-meta">
             {'±'}
-            {price(p.conf, p.exponent, 4)} · published {ago(age)}
+            {price(p.conf, p.exponent, 4)} · {ago(age)}
           </span>
-        </div>
-        <div className="deadlines" role="group" aria-label="Deadline">
-          {ladder.choices.map((c) => (
-            <button
-              type="button"
-              key={c.id}
-              className="chip"
-              aria-pressed={c.id === deadlineId}
-              onClick={() => setDeadlineId(c.id)}
-            >
-              <span>{c.label}</span>
-              <span className="chip__sub">{when(c.deadline, nowSeconds)}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+        </span>
+      </AppBar>
 
-      <div className="board__grid">
+      <div className="app__pane app__pane--list">
+        <div className="app__tools">
+          <span className="ui-meta">Deadline</span>
+          <div className="seg seg--sm" role="group" aria-label="Deadline">
+            {ladder.choices.map((c) => (
+              <button
+                type="button"
+                key={c.id}
+                aria-pressed={c.id === deadlineId}
+                aria-label={`${c.label}, until ${when(c.deadline, nowSeconds)}`}
+                onClick={() => setDeadlineId(c.id)}
+              >
+                {c.id}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="ladder" role="table" aria-label={`Touch levels by ${when(ladder.deadline, nowSeconds)}`}>
           <div className="ladder__head" role="row">
-            <span role="columnheader">Price</span>
-            <span role="columnheader">Chance it is touched {until(ladder.deadline - ladder.now)}</span>
-            <span role="columnheader" className="ladder__right">Yes pays $1</span>
-            <span role="columnheader" className="ladder__right">No pays $1</span>
+            <span role="columnheader">SOL touches</span>
+            <span role="columnheader">Chance by {when(ladder.deadline, nowSeconds)}</span>
+            <span role="columnheader" className="ladder__right">
+              Yes
+            </span>
+            <span role="columnheader" className="ladder__right">
+              No
+            </span>
           </div>
-          <div className="ladder__group t-label muted" role="row"><span role="cell">If SOL rises to</span></div>
           {ladder.up.map((row) => (
             <Row key={String(row.level)} row={row} spot={p.price} onPick={choose} selected={selected} />
           ))}
           <div className="ladder__spot" role="row">
-            <span role="cell" className="mono">{price(p.price, p.exponent, 2)}</span>
-            <span role="cell" className="t-label muted">SOL now</span>
+            <span role="cell">
+              <span className="ladder__now mono">{price(p.price, p.exponent, 2)}</span>
+            </span>
+            <span role="cell" className="ui-meta">
+              SOL now · {until(ladder.deadline - ladder.now)} to the deadline
+            </span>
           </div>
-          <div className="ladder__group t-label muted" role="row"><span role="cell">If SOL falls to</span></div>
           {ladder.down.map((row) => (
             <Row key={String(row.level)} row={row} spot={p.price} onPick={choose} selected={selected} />
           ))}
         </div>
-
-        <Ticket board={board} ladder={ladder} nowSeconds={nowSeconds} pick={pick} onPick={setPick} />
       </div>
 
-      <Positions board={board} nowSeconds={nowSeconds} />
+      <div className="app__pane app__pane--open">
+        <Ticket board={board} ladder={ladder} nowSeconds={nowSeconds} pick={pick} onPick={setPick} />
+        <Positions board={board} nowSeconds={nowSeconds} />
+      </div>
+    </div>
+  );
+}
+
+/** The window's own bar: three dots, where you are, and the live price on the right. */
+function AppBar({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="app__bar">
+      <span className="ui-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="ui-title">Airbag</span>
+      <span className="ui-meta">SOL touch markets</span>
+      <span className="ui-spacer" />
+      {children}
     </div>
   );
 }
@@ -108,16 +139,18 @@ function Row({
     <div className="ladder__row" role="row">
       <span role="cell" className="ladder__level">
         <span className="mono">{price(row.level)}</span>
-        <span className="t-small muted">{move(row.level, spot)}</span>
+        <span className="ui-meta">{move(row.level, spot)}</span>
       </span>
       <span role="cell" className="ladder__chance">
         <span className="bar" aria-hidden="true">
           <span style={{ width: `${Math.min(100, chance)}%` }} />
         </span>
-        <span className="t-small">
-          {pct(row.probability)}
-          {row.busy && <span className="tag" title="The pool already covers a lot here, so Yes costs 1.25x the chance">Busy</span>}
-        </span>
+        <span className="mono">{pct(row.probability)}</span>
+        {row.busy && (
+          <span className="ui-chip ui-chip--plain" title="The pool already covers a lot here, so Yes costs 1.25 times the chance">
+            Busy
+          </span>
+        )}
       </span>
       <span role="cell" className="ladder__right">
         <button

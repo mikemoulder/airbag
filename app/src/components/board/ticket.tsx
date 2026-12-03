@@ -76,71 +76,72 @@ export function Ticket({
   const noEdge = !yes && q && !q.problem && q.unitPrice >= 990_000_000_000n;
 
   return (
-    <aside className="ticket" aria-labelledby="ticket-h">
-      <h3 id="ticket-h" className="ticket__title">
-        SOL {verb} {price(active.level)} by {when(active.deadline, nowSeconds)}
-      </h3>
-      <p className="t-small muted">{until(active.deadline - ladder.now)} · settled on Pyth&rsquo;s signed price</p>
-
-      <div className="seg" role="group" aria-label="Side">
-        <button type="button" aria-pressed={yes} onClick={() => setSide(Side.Yes)}>
-          Yes, it touches
-        </button>
-        <button type="button" aria-pressed={!yes} onClick={() => setSide(Side.No)}>
-          No, it never does
-        </button>
+    <section className="ticket" aria-labelledby="ticket-h">
+      <div className="ticket__head">
+        <h3 id="ticket-h" className="ticket__title">
+          SOL {verb} {price(active.level)} by {when(active.deadline, nowSeconds)}
+        </h3>
+        <span className="ui-meta">{until(active.deadline - ladder.now)} left · settled on Pyth&rsquo;s signed price</span>
       </div>
 
-      <div className="ticket__fields">
-        <div className="field">
-          <label htmlFor="t-level">SOL price</label>
-          <input
-            id="t-level"
-            inputMode="decimal"
-            value={levelText}
-            onChange={(e) => setLevelText(e.target.value)}
-            onBlur={applyLevel}
-            onKeyDown={(e) => e.key === 'Enter' && applyLevel()}
-          />
+      <div className="ticket__grid">
+        <div className="ticket__form">
+          <div className="seg" role="group" aria-label="Side">
+            <button type="button" aria-pressed={yes} onClick={() => setSide(Side.Yes)}>
+              Yes, it touches
+            </button>
+            <button type="button" aria-pressed={!yes} onClick={() => setSide(Side.No)}>
+              No, it never does
+            </button>
+          </div>
+          <div className="field">
+            <label htmlFor="t-level">SOL price</label>
+            <input
+              id="t-level"
+              inputMode="decimal"
+              value={levelText}
+              onChange={(e) => setLevelText(e.target.value)}
+              onBlur={applyLevel}
+              onKeyDown={(e) => e.key === 'Enter' && applyLevel()}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="t-payout">Payout if right, in USDC</label>
+            <input id="t-payout" inputMode="decimal" value={payoutText} onChange={(e) => setPayoutText(e.target.value)} />
+          </div>
         </div>
-        <div className="field">
-          <label htmlFor="t-payout">Payout if right, in USDC</label>
-          <input id="t-payout" inputMode="decimal" value={payoutText} onChange={(e) => setPayoutText(e.target.value)} />
+
+        <div className="ticket__side">
+          {q && (
+            <dl className="ticket__terms">
+              <div>
+                <dt>Chance of a touch</dt>
+                <dd className="mono">{pct(q.probability)}</dd>
+              </div>
+              <div>
+                <dt>Price per $1 of payout</dt>
+                <dd className="mono">{q.unitPrice > 0n ? cents(q.unitPrice) : 'n/a'}</dd>
+              </div>
+              <div>
+                <dt>You pay</dt>
+                <dd className="mono ticket__cost">{q.cost > 0n ? usd(q.cost) : 'n/a'}</dd>
+              </div>
+              <div>
+                <dt>You receive if right</dt>
+                <dd className="mono">{usd(shares ?? 0n)}</dd>
+              </div>
+            </dl>
+          )}
+
+          {q?.problem && <p className="ticket__problem">{problemText(q.problem, board.trade.pool.params.minOrder)}</p>}
+          {noEdge && (
+            <p className="ticket__note">A touch this far is unlikely, so No costs nearly its payout: fair to the pool, little upside for you.</p>
+          )}
+          {q?.busy && yes && <p className="ticket__note">The pool already covers a lot at this level, so Yes costs 1.25 times the chance here.</p>}
+
+          <BuyAction q={q} buying={buying} label={`Buy ${yes ? 'Yes' : 'No'}`} onBuy={buy} opensMarket={!entry} />
         </div>
       </div>
-
-      {q && (
-        <dl className="ticket__quote">
-          <div>
-            <dt>Chance of a touch</dt>
-            <dd className="mono">{pct(q.probability)}</dd>
-          </div>
-          <div>
-            <dt>Price per $1 of payout</dt>
-            <dd className="mono">{q.unitPrice > 0n ? cents(q.unitPrice) : 'n/a'}</dd>
-          </div>
-          <div>
-            <dt>You pay</dt>
-            <dd className="mono ticket__cost">{q.cost > 0n ? usd(q.cost) : 'n/a'}</dd>
-          </div>
-          <div>
-            <dt>You receive if right</dt>
-            <dd className="mono">{usd(shares ?? 0n)}</dd>
-          </div>
-        </dl>
-      )}
-
-      {q?.problem && <p className="ticket__problem">{problemText(q.problem, board.trade.pool.params.minOrder)}</p>}
-      {noEdge && (
-        <p className="t-small muted">
-          A touch this far is unlikely, so No costs nearly its payout: fair to the pool, little upside for you.
-        </p>
-      )}
-      {q?.busy && yes && (
-        <p className="t-small muted">The pool already covers a lot at this level, so Yes costs 1.25 times the chance here.</p>
-      )}
-
-      <BuyAction q={q} buying={buying} label={`Buy ${yes ? 'Yes' : 'No'}`} onBuy={buy} opensMarket={!entry} />
-    </aside>
+    </section>
   );
 }

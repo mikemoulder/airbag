@@ -334,7 +334,7 @@ function BuyBox({ m, board, now }: { m: Market; board: Board; now: bigint }) {
         </div>
       </div>
       {q && (
-        <dl className="ticket__quote">
+        <dl className="ticket__terms">
           <div>
             <dt>Price per $1</dt>
             <dd className="mono">{q.unitPrice > 0n ? cents(q.unitPrice) : 'n/a'}</dd>
@@ -369,7 +369,7 @@ function MyPosition({ id, m, board, phase }: { id: Address; m: Market; board: Bo
   return (
     <div className="ticket mine-card">
       <h2 className="ticket__title">Your position</h2>
-      <dl className="ticket__quote">
+      <dl className="ticket__terms">
         <div>
           <dt>Yes</dt>
           <dd className="mono">{usd(p.yesShares)}</dd>
@@ -419,7 +419,7 @@ function ActionButton({ label, doneText, build }: { label: string; doneText: str
         </button>
       ) : (
         <button type="button" className="btn btn--secondary" onClick={() => window.dispatchEvent(new Event(CONNECT_EVENT))}>
-          Connect a wallet to {label.charAt(0).toLowerCase() + label.slice(1)}
+          {label} with a Solana wallet
         </button>
       )}
       <div role="status" aria-live="polite" className="ticket__status">
