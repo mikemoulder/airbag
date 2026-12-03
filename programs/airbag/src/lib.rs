@@ -71,4 +71,21 @@ pub mod airbag {
     pub fn lp_withdraw(ctx: Context<LpWithdraw>, shares: u64) -> Result<()> {
         handle_lp_withdraw(ctx, shares)
     }
+
+    pub fn user_create_market(
+        ctx: Context<UserCreateMarket>,
+        level: i64,
+        deadline: i64,
+        direction: Direction,
+    ) -> Result<()> {
+        handle_user_create_market(ctx, level, deadline, direction)
+    }
+
+    pub fn user_open_position(ctx: Context<UserOpenPosition>) -> Result<()> {
+        handle_user_open_position(ctx)
+    }
+
+    pub fn user_buy(ctx: Context<UserBuy>, side: Side, shares: u64, max_cost: u64) -> Result<()> {
+        handle_user_buy(ctx, side, shares, max_cost)
+    }
 }

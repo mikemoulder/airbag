@@ -5,8 +5,12 @@
 pub mod admin;
 pub mod faucet;
 pub mod liquidity;
+pub mod open;
+pub mod trade;
 pub mod vault;
 
 pub use admin::*;
 pub use faucet::*;
 pub use liquidity::*;
+pub use open::*;
+pub use trade::*;
