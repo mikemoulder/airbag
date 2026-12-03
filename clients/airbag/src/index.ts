@@ -4,4 +4,5 @@ export * from './rules';
 export * from './trade';
 export * from './book';
 export * from './settle';
+export * from './lp';
 export * as math from './math';
