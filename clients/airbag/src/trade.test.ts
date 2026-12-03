@@ -7,8 +7,8 @@ import { address } from '@solana/kit';
 
 import { SOL_USD_FEED_HEX, SOL_USD_FEED_ID } from './airbag';
 import { Direction, type Market, OperatingState, type Pool, Side } from './generated';
-import { costOf, quote } from './math';
-import { type MarketKey, type TradeState, earliestDeadline, quoteBuy } from './trade';
+import { costOf, fromBps, quote } from './math';
+import { type MarketKey, PRICE_MOVE_WINDOW_SECS, type TradeState, earliestDeadline, quoteBuy } from './trade';
 
 const T0 = 1_800_000_000n;
 const KEY = address('11111111111111111111111111111111');
@@ -89,4 +89,46 @@ test('an existing market that is resolved or past its deadline takes no buys', (
   // Busy: Yes payouts above 5% of NAV cost the busy margin.
   const busy = quoteBuy(state({ market: m({ yesShares: 5_000_000_001n }) }), up, Side.Yes, COVER);
   assert.equal(busy.busy, true);
+});
+
+// The cost bound: what a buyer accepts if Pyth updates between the quote and the landing.
+const SPOT = 15_000_000_000n;
+const movePpm = (sigmaBps: number) =>
+  BigInt(Math.ceil(2 * (sigmaBps / 10_000) * Math.sqrt(Number(PRICE_MOVE_WINDOW_SECS) / 31_536_000) * 1e6));
+
+test('near the level the cost bound covers a two-sigma move before the buy lands', () => {
+  // Like the devnet buy that failed on Dec 3 with a fixed 2% bound: a level 0.4% above spot
+  // within the hour, and a Pyth update between the quote and the landing.
+  const near: MarketKey = { level: 15_060_000_000n, deadline: earliestDeadline(T0, 3_600n), direction: Direction.Up };
+  const q = quoteBuy(state(), near, Side.Yes, COVER, 200);
+  assert.equal(q.problem, null);
+  const moved = (SPOT * (1_000_000n + movePpm(7_500))) / 1_000_000n;
+  const adverse = quote(moved, near.level, 7_500, near.deadline - T0 - 2n, PARAMS, false);
+  assert.equal(q.maxCost, costOf(COVER, adverse.yesPrice));
+  assert.ok(q.maxCost * 10_000n > q.cost * 10_300n, 'more room than a fixed 3%');
+});
+
+test('far from the level the fixed percentage sets the bound', () => {
+  // +15% within the hour: priced at the daily floor, which a small move does not change.
+  const far: MarketKey = { level: 17_250_000_000n, deadline: earliestDeadline(T0, 3_600n), direction: Direction.Up };
+  const q = quoteBuy(state(), far, Side.Yes, COVER, 100);
+  assert.equal(q.problem, null);
+  assert.equal(q.maxCost, (q.cost * 10_100n + 9_999n) / 10_000n);
+});
+
+test('a No bound moves away from the level, with the window gone from the clock', () => {
+  const q = quoteBuy(state(), up, Side.No, COVER, 0);
+  assert.equal(q.problem, null);
+  const moved = (SPOT * (1_000_000n - movePpm(7_500))) / 1_000_000n;
+  const adverse = quote(moved, up.level, 7_500, up.deadline - T0 - 2n - PRICE_MOVE_WINDOW_SECS, PARAMS, false);
+  const byMove = costOf(COVER, adverse.noPrice);
+  assert.equal(q.maxCost, byMove > q.cost ? byMove : q.cost);
+});
+
+test('a Yes bound stops short of the level and of the most Yes may cost', () => {
+  // 0.1% above spot within the hour: the two-sigma move would cross the level.
+  const close: MarketKey = { level: 15_015_000_000n, deadline: earliestDeadline(T0, 3_600n), direction: Direction.Up };
+  const q = quoteBuy(state(), close, Side.Yes, COVER, 0);
+  if (q.problem === null) assert.ok(q.maxCost <= costOf(COVER, fromBps(PARAMS.maxYesPriceBps)));
+  else assert.equal(q.problem, 'yes-not-offered');
 });

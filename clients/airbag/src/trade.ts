@@ -53,7 +53,7 @@ import {
   getUserCreateMarketInstruction,
   getUserOpenPositionInstruction,
 } from './generated';
-import { costOf, fromBps, quote } from './math';
+import { type PricingParams, SECONDS_PER_YEAR, costOf, fromBps, quote } from './math';
 import { isTouched } from './rules';
 
 export type MarketKey = { level: bigint; deadline: bigint; direction: Direction };
@@ -95,7 +95,11 @@ export type BuyQuote = {
   /** Price per share, 1e12 = $1 per share-dollar. */
   unitPrice: bigint;
   cost: bigint;
-  /** cost plus slippage room: the buy fails rather than charge more. */
+  /**
+   * The most the buy may charge; above it the program rejects the buy instead. The larger
+   * of cost plus the slippage percent and the cost at an adverse price move (see
+   * adverseUnitPrice), so a buy near the level survives Pyth's next update.
+   */
   maxCost: bigint;
   busy: boolean;
   /** Why the program would reject this buy now, or null. */
@@ -162,9 +166,11 @@ export function quoteBuy(state: TradeState, key: MarketKey, side: Side, shares: 
   const yesShares = market?.yesShares ?? 0n;
   const busy = side === Side.Yes && yesShares * 10_000n > BigInt(params.busyThresholdBps) * nav;
 
-  const result = (problem: BuyProblem | null, probability = 0n, unitPrice = 0n): BuyQuote => {
+  const result = (problem: BuyProblem | null, probability = 0n, unitPrice = 0n, boundPrice = 0n): BuyQuote => {
     const cost = unitPrice > 0n ? costOf(shares, unitPrice) : 0n;
-    const maxCost = (cost * BigInt(10_000 + slippageBps) + 9_999n) / 10_000n;
+    const byPercent = (cost * BigInt(10_000 + slippageBps) + 9_999n) / 10_000n;
+    const byMove = boundPrice > unitPrice ? costOf(shares, boundPrice) : 0n;
+    const maxCost = byMove > byPercent ? byMove : byPercent;
     return { side, shares, probability, unitPrice, cost, maxCost, busy, problem };
   };
 
@@ -202,21 +208,15 @@ export function quoteBuy(state: TradeState, key: MarketKey, side: Side, shares: 
 
   if (shares < params.minOrder) return result('order-too-small');
 
-  const q = quote(
-    price.price,
-    key.level,
-    asset.sigmaBps,
-    key.deadline - now,
-    {
-      yesMarginBps: params.yesMarginBps,
-      busyMarginBps: params.busyMarginBps,
-      noFactorBps: params.noFactorBps,
-      minYesBpsPerDay: params.minYesBpsPerDay,
-      maxYesPriceBps: params.maxYesPriceBps,
-      minNoPriceBps: params.minNoPriceBps,
-    },
-    busy,
-  );
+  const pricing: PricingParams = {
+    yesMarginBps: params.yesMarginBps,
+    busyMarginBps: params.busyMarginBps,
+    noFactorBps: params.noFactorBps,
+    minYesBpsPerDay: params.minYesBpsPerDay,
+    maxYesPriceBps: params.maxYesPriceBps,
+    minNoPriceBps: params.minNoPriceBps,
+  };
+  const q = quote(price.price, key.level, asset.sigmaBps, key.deadline - now, pricing, busy);
   if (side === Side.Yes && q.yesPrice >= fromBps(params.maxYesPriceBps)) return result('yes-not-offered', q.probability);
   const unitPrice = side === Side.Yes ? q.yesPrice : q.noPrice;
 
@@ -229,7 +229,50 @@ export function quoteBuy(state: TradeState, key: MarketKey, side: Side, shares: 
   const loss = worst > premiums ? worst - premiums : 0n;
   if (loss * 10_000n > BigInt(params.maxMarketLossBps) * nav) return result('market-cap', q.probability, unitPrice);
 
-  return result(null, q.probability, unitPrice);
+  const bound = adverseUnitPrice(price.price, key, side, asset.sigmaBps, key.deadline - now, pricing, busy);
+  return result(null, q.probability, unitPrice, bound);
+}
+
+/**
+ * How long a quote must hold: the wallet approval, the landing, and Pyth's next update
+ * (about every 30 s on devnet), any of which can hand the program a newer price.
+ */
+export const PRICE_MOVE_WINDOW_SECS = 60n;
+/** How large a move over that window the cost bound absorbs, in standard deviations. */
+export const PRICE_MOVE_SIGMAS = 2;
+
+/**
+ * The unit price after SOL moves PRICE_MOVE_SIGMAS standard deviations of its volatility
+ * over PRICE_MOVE_WINDOW_SECS, in the direction that costs this buyer more: toward the
+ * level for Yes (stopping a tick short of it, past which the buy is refused anyway),
+ * away from it for No, which is also quoted with the window's time gone. Near the level
+ * this is several percent of the cost; far from it, almost nothing, so the fixed
+ * percentage then sets the bound. The bound is only a ceiling the buyer accepts: the
+ * program charges its own quote at the price it reads.
+ */
+export function adverseUnitPrice(
+  spot: bigint,
+  key: MarketKey,
+  side: Side,
+  sigmaBps: number,
+  seconds: bigint,
+  pricing: PricingParams,
+  busy: boolean,
+): bigint {
+  const window = Number(PRICE_MOVE_WINDOW_SECS) / Number(SECONDS_PER_YEAR);
+  const ppm = BigInt(Math.ceil(PRICE_MOVE_SIGMAS * (sigmaBps / 10_000) * Math.sqrt(window) * 1e6));
+  const towardLevel = side === Side.Yes;
+  const rises = (key.direction === Direction.Up) === towardLevel;
+  let moved = (spot * (rises ? 1_000_000n + ppm : 1_000_000n - ppm)) / 1_000_000n;
+  if (towardLevel) {
+    if (key.direction === Direction.Up && moved >= key.level) moved = key.level - 1n;
+    if (key.direction === Direction.Down && moved <= key.level) moved = key.level + 1n;
+  }
+  const secs = towardLevel ? seconds : seconds > PRICE_MOVE_WINDOW_SECS ? seconds - PRICE_MOVE_WINDOW_SECS : 1n;
+  const q = quote(moved, key.level, sigmaBps, secs, pricing, busy);
+  if (side === Side.No) return q.noPrice;
+  const maxYes = fromBps(pricing.maxYesPriceBps);
+  return q.yesPrice < maxYes ? q.yesPrice : maxYes;
 }
 
 export type BuyRequest = {
