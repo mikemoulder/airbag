@@ -5,6 +5,7 @@ pub mod constants;
 pub mod error;
 pub mod events;
 pub mod instructions;
+pub mod pyth;
 pub mod state;
 
 use anchor_lang::prelude::*;
