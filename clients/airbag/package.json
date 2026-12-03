@@ -8,7 +8,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "node --import tsx --test src/math.test.ts src/airbag.test.ts",
+    "test": "node --import tsx --test src/math.test.ts src/airbag.test.ts src/rules.test.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
