@@ -36,6 +36,7 @@ Thumbs.db
 *.md
 !README.md
 # >>> lock-and-load: markdown linked from README.md (generated, do not edit)
+!/docs/architecture.md
 # <<< lock-and-load: markdown linked from README.md
 
 # Solana / Anchor

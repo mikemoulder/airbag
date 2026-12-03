@@ -12,6 +12,12 @@ protection for perp traders. Built on Solana.
 
 Entry for the Solana Foundation's Perps and Prediction Markets hackathon (Dec 2026).
 
+## How it works
+
+[Architecture](docs/architecture.md): the program, the keeper and the web app, how a touch
+is proven from a signed Pyth price, the pool's backing rule, and what the day-one spikes
+found.
+
 ## Status
 
 In development. `design/` holds the product explainer and interface mockups made at the
