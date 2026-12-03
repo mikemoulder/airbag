@@ -8,11 +8,13 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "node --import tsx --test src/math.test.ts src/airbag.test.ts src/rules.test.ts",
+    "test": "node --import tsx --test src/math.test.ts src/airbag.test.ts src/rules.test.ts src/trade.test.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@solana-program/token": "0.18.0",
     "@solana/kit": "^8.6.0",
-    "@solana/program-client-core": "^8.5.0"
+    "@solana/program-client-core": "^8.5.0",
+    "@solana/sysvars": "8.6.0"
   }
 }
