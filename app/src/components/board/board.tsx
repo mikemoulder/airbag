@@ -122,7 +122,7 @@ function Row({
       <span role="cell" className="ladder__right">
         <button
           type="button"
-          className="quote quote--yes"
+          className="px px--yes"
           aria-pressed={selected(row, Side.Yes)}
           disabled={!row.yesOffered}
           aria-label={row.yesOffered ? `Buy Yes: SOL ${dir} ${price(row.level)}, ${cents(row.yesPrice)}` : `Yes not offered at ${price(row.level)}`}
@@ -134,7 +134,7 @@ function Row({
       <span role="cell" className="ladder__right">
         <button
           type="button"
-          className="quote quote--no"
+          className="px px--no"
           aria-pressed={selected(row, Side.No)}
           aria-label={`Buy No: SOL never ${dir} ${price(row.level)}, ${cents(row.noPrice)}`}
           onClick={() => onPick(row, Side.No)}

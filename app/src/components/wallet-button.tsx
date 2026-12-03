@@ -20,6 +20,8 @@ import { useSend } from '@/hooks/use-send';
 import { short, usd } from '@/lib/format';
 import { type AppClient, addresses, explorerTx } from '@/lib/kit';
 
+/** Dispatched on window by any button that needs a wallet; opens the wallet panel. */
+export const CONNECT_EVENT = 'airbag:connect';
 const FAUCET_USDC = 1_000_000_000n; // $1,000 of test USDC
 
 export function WalletButton() {
@@ -49,9 +51,25 @@ export function WalletButton() {
     };
   }, [open]);
 
+  // Any "Connect a wallet" button on the page opens this panel.
+  useEffect(() => {
+    const onAsk = () => {
+      setOpen(true);
+      box.current?.querySelector('button')?.focus();
+    };
+    window.addEventListener(CONNECT_EVENT, onAsk);
+    return () => window.removeEventListener(CONNECT_EVENT, onAsk);
+  }, []);
+
   // The server always renders the wallet as still warming up; match it until mounted.
   const warming = !mounted || status === 'pending' || status === 'reconnecting';
-  const label = !mounted ? "Connect wallet" : connected ? short(connected.account.address) : status === "connecting" ? "Connecting" : "Connect wallet";
+  const label = !mounted
+    ? 'Connect wallet'
+    : connected
+      ? short(connected.account.address)
+      : status === 'connecting'
+        ? 'Connecting'
+        : 'Connect wallet';
 
   const claim = async () => {
     if (!connected?.signer || !account.data) return;

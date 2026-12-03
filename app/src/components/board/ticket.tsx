@@ -26,6 +26,7 @@ import type { Board } from '@/hooks/use-board';
 import { useSend } from '@/hooks/use-send';
 import { cents, parsePrice, parseUsd, pct, price, until, usd, when } from '@/lib/format';
 import { type AppClient, explorerTx } from '@/lib/kit';
+import { CONNECT_EVENT } from '@/components/wallet-button';
 
 import type { Ladder } from './use-ladder';
 
@@ -251,7 +252,7 @@ export function Ticket({
       )}
 
       {!connected ? (
-        <button type="button" className="btn btn--primary ticket__buy" onClick={() => window.dispatchEvent(new Event('airbag:connect'))}>
+        <button type="button" className="btn btn--primary ticket__buy" onClick={() => window.dispatchEvent(new Event(CONNECT_EVENT))}>
           Connect a wallet to buy
         </button>
       ) : shortOfUsdc ? (

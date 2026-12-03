@@ -83,14 +83,14 @@ main > section.app-section { height: auto; min-height: 100vh; min-height: 100svh
 }
 .ladder__spot .muted { color: color-mix(in srgb, var(--accent-ink) 72%, transparent); }
 
-.quote {
+.px {
   min-width: 76px; min-height: 36px; padding: 0 var(--s-3);
   border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); color: var(--ink);
   font: 500 var(--t-body)/1 var(--font-mono); font-variant-numeric: tabular-nums; cursor: pointer;
 }
-.quote:hover:not(:disabled) { border-color: var(--ink); }
-.quote[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.quote:disabled { color: var(--muted); cursor: not-allowed; background: var(--surface); }
+.px:hover:not(:disabled) { border-color: var(--ink); }
+.px[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.px:disabled { color: var(--muted); cursor: not-allowed; background: var(--surface); }
 
 /* ---- the order ticket */
 .ticket {
@@ -134,6 +134,6 @@ main > section.app-section { height: auto; min-height: 100vh; min-height: 100svh
   .ladder__head, .ladder__row { grid-template-columns: minmax(86px, 1fr) 64px 64px; padding: 0 var(--s-3); gap: var(--s-2); }
   .ladder__chance { display: none; }
   .ladder__head > :nth-child(2) { display: none; }
-  .quote { min-width: 60px; }
+  .px { min-width: 60px; }
   .ticket { padding: var(--s-5); }
 }
