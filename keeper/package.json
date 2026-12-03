@@ -4,11 +4,16 @@
   "type": "module",
   "description": "Settles Airbag markets on devnet: proves touches with verified Pyth prices, resolves expiries, pushes payouts, keeps volatility current.",
   "scripts": {
+    "start": "tsx src/main.ts",
     "test": "node --import tsx --test src/keeper.test.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@airbag/client": "*",
-    "@solana/kit": "^8.6.0"
+    "@solana-program/token": "0.18.0",
+    "@solana/kit": "^8.6.0",
+    "@solana/kit-plugin-rpc": "0.23.0",
+    "@solana/kit-plugin-signer": "0.23.0",
+    "@solana/sysvars": "8.6.0"
   }
 }

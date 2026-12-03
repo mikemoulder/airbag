@@ -1,0 +1,32 @@
+// Keeper settings from the root .env (see .env.example). Only the RPC URL and the
+// keypair path matter in practice; the rest have defaults tuned for devnet.
+
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+
+const envFile = new URL('../../.env', import.meta.url);
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
+const home = (p: string) => (p.startsWith('~/') ? `${homedir()}${p.slice(1)}` : p);
+const num = (key: string, fallback: number) => {
+  const value = Number(process.env[key]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+};
+
+export const config = {
+  rpcUrl: process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com',
+  /** Derived from rpcUrl when unset (https -> wss). */
+  rpcSubscriptionsUrl: process.env.SOLANA_WS_URL || undefined,
+  keypairPath: home(process.env.KEEPER_KEYPAIR_PATH || '~/.config/solana/airbag-keeper.json'),
+  /** Chain snapshot period; a transaction mentioning the program also triggers one. */
+  bookRefreshMs: num('KEEPER_BOOK_REFRESH_MS', 10_000),
+  /** Backup poll of the Pyth account, for when the websocket goes quiet. */
+  pricePollMs: num('KEEPER_PRICE_POLL_MS', 5_000),
+  /** The poll stays idle until the subscription has been silent this long (devnet updates every ~32 s). */
+  priceQuietMs: num('KEEPER_PRICE_QUIET_MS', 40_000),
+  /** Payouts per transaction. */
+  claimBatch: num('KEEPER_CLAIM_BATCH', 6),
+  /** Volatility estimate half-life. */
+  volHalfLifeSecs: num('KEEPER_VOL_HALF_LIFE_SECS', 3_600),
+  metricsPath: new URL('../.state/metrics.json', import.meta.url),
+};

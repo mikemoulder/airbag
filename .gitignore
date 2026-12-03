@@ -58,3 +58,6 @@ hackathon.yml
 # Anchor
 .anchor/
 **/*.rs.bk
+
+# Keeper runtime state (metrics)
+keeper/.state/
