@@ -1,0 +1,14 @@
+{
+  "name": "@airbag/keeper",
+  "private": true,
+  "type": "module",
+  "description": "Settles Airbag markets on devnet: proves touches with verified Pyth prices, resolves expiries, pushes payouts, keeps volatility current.",
+  "scripts": {
+    "test": "node --import tsx --test src/keeper.test.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@airbag/client": "*",
+    "@solana/kit": "^8.6.0"
+  }
+}

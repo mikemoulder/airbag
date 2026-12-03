@@ -3,13 +3,14 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "clients/airbag"
+    "clients/airbag",
+    "keeper"
   ],
   "scripts": {
     "codegen": "node scripts/codegen.mjs",
     "test:client": "npm test -w @airbag/client",
     "setup:devnet": "tsx scripts/setup-devnet.ts",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p clients/airbag",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p clients/airbag && tsc --noEmit -p keeper",
     "trade": "tsx scripts/trade.ts"
   },
   "engines": {
