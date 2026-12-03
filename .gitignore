@@ -54,3 +54,7 @@ hackathon.yml
 
 # Local Claude tooling (skills, settings): not part of the submission
 .claude/
+
+# Anchor
+.anchor/
+**/*.rs.bk
