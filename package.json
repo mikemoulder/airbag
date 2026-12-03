@@ -1,0 +1,23 @@
+{
+  "name": "airbag",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "clients/airbag"
+  ],
+  "scripts": {
+    "codegen": "node scripts/codegen.mjs",
+    "test:client": "npm test -w @airbag/client"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@codama/nodes-from-anchor": "^1.5.6",
+    "@codama/renderers-js": "^2.9.1",
+    "@types/node": "^22.20.7",
+    "codama": "^1.11.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
