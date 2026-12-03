@@ -1,5 +1,9 @@
-pub mod initialize;
-pub mod increment;
+//! Instructions, named by who may call them: `admin_` the pool authority, `risk_` the
+//! risk authority, `lp_` liquidity providers, `user_` traders, `public_` anyone,
+//! `devnet_` test-money helpers.
 
-pub use initialize::*;
-pub use increment::*;
+pub mod admin;
+pub mod faucet;
+
+pub use admin::*;
+pub use faucet::*;
