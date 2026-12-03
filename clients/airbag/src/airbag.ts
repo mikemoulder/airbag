@@ -36,6 +36,7 @@ import {
   parseTouchProvenEvent,
   parseVolatilitySetEvent,
 } from './generated';
+import { AIRBAG_ERRORS } from './errors';
 
 /** Pyth's receiver program: owner of every price account it has verified. */
 export const PYTH_RECEIVER = address('rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ');
@@ -52,8 +53,10 @@ export const MIN_MARKET_SECS = 300n;
 export const MAX_MARKET_SECS = 7n * 86_400n;
 export const USDC_DECIMALS = 6;
 export const LP_SHARE_DECIMALS = 9;
-/** One market share pays 1_000_000 base units: $1. */
-export const SHARE_UNIT = 1_000_000n;
+/** A winning share pays one USDC base unit, so $1 of payout is 1_000_000 shares. */
+export const SHARES_PER_USD = 1_000_000n;
+/** Genesis hash of devnet. Scripts that sign refuse to run against any other cluster. */
+export const DEVNET_GENESIS_HASH = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 
 export function hexToBytes(hex: string): Uint8Array {
   const out = new Uint8Array(hex.length / 2);
@@ -223,3 +226,51 @@ export function decodeEventInstruction(data: ReadonlyUint8Array): DecodedEvent |
 }
 
 export const addressDecoder = getAddressDecoder();
+
+// ---- errors ------------------------------------------------------------------------
+
+export type ExplainedError = {
+  /** The program's own message when the failure is an Airbag error, else the RPC's. */
+  message: string;
+  /** Airbag error name, such as SlippageExceeded, when there is one. */
+  name?: string;
+  code?: number;
+  logs?: string[];
+};
+
+const CUSTOM_ERROR_LOG = /custom program error: 0x([0-9a-f]+)/i;
+
+/**
+ * Finds the program error inside whatever Kit threw: a failed simulation, a failed
+ * preflight or a failed plan, each wrapping the next in `cause` or in `context`.
+ */
+export function explainError(error: unknown): ExplainedError {
+  let code: number | undefined;
+  let logs: string[] | undefined;
+  const seen = new Set<unknown>();
+  const visit = (e: unknown, depth: number): void => {
+    if (!e || typeof e !== 'object' || seen.has(e) || depth > 8) return;
+    seen.add(e);
+    const context = (e as { context?: Record<string, unknown> }).context;
+    if (context) {
+      if (typeof context.code === 'number' && AIRBAG_ERRORS[context.code]) code ??= context.code;
+      if (Array.isArray(context.logs)) logs ??= context.logs as string[];
+      visit(context.transactionPlanResult, depth + 1);
+      visit(context.error, depth + 1);
+    }
+    visit((e as { error?: unknown }).error, depth + 1);
+    visit((e as { cause?: unknown }).cause, depth + 1);
+  };
+  visit(error, 0);
+  if (code === undefined && logs) {
+    for (const line of logs) {
+      const m = CUSTOM_ERROR_LOG.exec(line);
+      if (m && AIRBAG_ERRORS[parseInt(m[1], 16)]) code = parseInt(m[1], 16);
+    }
+  }
+  if (code !== undefined) {
+    const known = AIRBAG_ERRORS[code];
+    return { message: known.message, name: known.name, code, logs };
+  }
+  return { message: error instanceof Error ? error.message : String(error), logs };
+}
