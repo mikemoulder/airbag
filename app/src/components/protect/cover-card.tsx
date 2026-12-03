@@ -1,17 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 
 import { Direction, Side, marketKeyId, quoteBuy } from '@airbag/client';
 
 import type { Board } from '@/hooks/use-board';
-import { SLIPPAGE_BPS, problemText, useBuy, useTestUsdc } from '@/hooks/use-buy';
+import { SLIPPAGE_BPS, problemText, useBuy } from '@/hooks/use-buy';
 import { coverDirection, coverLevel, largestFitting } from '@/lib/cover';
 import { cents, parseUsd, pct, price, until, usd, when } from '@/lib/format';
 import { deadlineChoices } from '@/lib/ladder';
 import type { ProtectPosition } from '@/lib/protect-types';
-import { CONNECT_EVENT } from '@/components/wallet-button';
+import { BuyAction } from '@/components/buy-action';
 
 const DOLLAR = 1_000_000n;
 const COVER_DEADLINES = ['1d', '3d', '7d'];
@@ -20,8 +19,8 @@ const dollars = (n: number) => n.toLocaleString('en-US', { style: 'currency', cu
 const sizeText = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 4 });
 
 export function CoverCard({ p, board, now, nowSeconds }: { p: ProtectPosition; board: Board; now: bigint; nowSeconds: number }) {
-  const { buy, sent, reset, connected, prepError, busy } = useBuy();
-  const faucet = useTestUsdc();
+  const buying = useBuy();
+  const { reset } = buying;
   const [deadlineId, setDeadlineId] = useState('1d');
   const [payoutText, setPayoutText] = useState<string | null>(null);
 
@@ -44,16 +43,12 @@ export function CoverCard({ p, board, now, nowSeconds }: { p: ProtectPosition; b
 
   const shares = payoutText === null ? suggested : parseUsd(payoutText);
   const q = shares && shares > 0n ? quoteBuy(state, key, Side.Yes, shares, SLIPPAGE_BPS) : null;
-  const usdc = faucet.account.data?.usdc ?? null;
-  const shortOfUsdc = connected && q && !q.problem && (usdc ?? 0n) < q.maxCost;
   const spot = board.trade.price.price;
   const distance = (Number(level) / Number(spot) - 1) * 100;
-  const sending = busy || faucet.state.status === 'pending';
 
   const protect = () => {
     if (!shares || !q || q.problem) return;
-    faucet.reset();
-    void buy(board.addrs, key, Side.Yes, shares, 'Protect');
+    void buying.buy(board.addrs, key, Side.Yes, shares, 'Protect');
   };
 
   return (
@@ -149,34 +144,15 @@ export function CoverCard({ p, board, now, nowSeconds }: { p: ProtectPosition; b
         )}
         {q?.problem && <p className="ticket__problem">{problemText(q.problem, minOrder)}</p>}
 
-        {!connected ? (
-          <button type="button" className="btn btn--primary ticket__buy" onClick={() => window.dispatchEvent(new Event(CONNECT_EVENT))}>
-            Connect a wallet to protect
-          </button>
-        ) : shortOfUsdc ? (
-          <button type="button" className="btn btn--primary ticket__buy" onClick={() => void faucet.claim()} disabled={sending}>
-            {sending ? 'Sending' : 'Get $1,000 test USDC'}
-          </button>
-        ) : (
-          <button type="button" className="btn btn--primary ticket__buy" onClick={protect} disabled={sending || !q || q.problem !== null || q.cost === 0n}>
-            {sending ? 'Confirm in your wallet' : q && q.cost > 0n ? `Protect for ${usd(q.cost)}` : 'Protect'}
-          </button>
-        )}
-
-        <div role="status" aria-live="polite" className="ticket__status">
-          {prepError && <p className="ticket__problem">{prepError}</p>}
-          {sent.status === 'done' && (
-            <p className="t-small">
-              Protected.{' '}
-              <Link className="link" href={`/tx/${sent.signature}`}>
-                See the receipt
-              </Link>
-            </p>
-          )}
-          {sent.status === 'failed' && <p className="ticket__problem">{sent.message}</p>}
-          {faucet.state.status === 'done' && <p className="t-small">$1,000 of test USDC arrived.</p>}
-          {faucet.state.status === 'failed' && <p className="ticket__problem">{faucet.state.message}</p>}
-        </div>
+        <BuyAction
+          q={q}
+          buying={buying}
+          label="Protect"
+          onBuy={protect}
+          opensMarket={!entry}
+          connectLabel="Connect a wallet to protect"
+          doneText="Protected."
+        />
       </div>
     </article>
   );

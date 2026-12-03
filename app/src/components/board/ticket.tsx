@@ -1,15 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 
 import { Direction, Side, directionFor, marketKeyId, quoteBuy, roundToTick } from '@airbag/client';
 
 import type { Board } from '@/hooks/use-board';
-import { SLIPPAGE_BPS, problemText, useBuy, useTestUsdc } from '@/hooks/use-buy';
+import { SLIPPAGE_BPS, problemText, useBuy } from '@/hooks/use-buy';
 import { cents, parsePrice, parseUsd, pct, price, until, usd, when } from '@/lib/format';
-import { explorerTx } from '@/lib/links';
-import { CONNECT_EVENT } from '@/components/wallet-button';
+import { BuyAction } from '@/components/buy-action';
 
 import type { Ladder } from './use-ladder';
 
@@ -28,9 +26,8 @@ export function Ticket({
   pick: Pick | null;
   onPick: (p: Pick) => void;
 }) {
-  const { buy: runBuy, sent, reset, connected, prepError, busy: buying } = useBuy();
-  const faucet = useTestUsdc();
-  const account = faucet.account;
+  const buying = useBuy();
+  const { reset } = buying;
   const [payoutText, setPayoutText] = useState('100');
   const [levelText, setLevelText] = useState('');
 
@@ -55,9 +52,6 @@ export function Ticket({
 
   const yes = active.side === Side.Yes;
   const verb = active.direction === Direction.Up ? 'rises to' : 'falls to';
-  const usdc = account.data?.usdc ?? null;
-  const shortOfUsdc = connected && q && !q.problem && (usdc ?? 0n) < q.maxCost;
-  const lowSol = connected && account.data && account.data.lamports < 10_000_000n;
 
   const setSide = (side: Side) => {
     reset();
@@ -76,11 +70,9 @@ export function Ticket({
 
   const buy = () => {
     if (!shares || !q || q.problem) return;
-    faucet.reset();
-    void runBuy(board.addrs, key, active.side, shares, `Buy ${yes ? 'Yes' : 'No'}`);
+    void buying.buy(board.addrs, key, active.side, shares, `Buy ${yes ? 'Yes' : 'No'}`);
   };
 
-  const busy = buying || faucet.state.status === 'pending';
   const noEdge = !yes && q && !q.problem && q.unitPrice >= 990_000_000_000n;
 
   return (
@@ -148,58 +140,7 @@ export function Ticket({
         <p className="t-small muted">The pool already covers a lot at this level, so Yes costs 1.25 times the chance here.</p>
       )}
 
-      {!connected ? (
-        <button type="button" className="btn btn--primary ticket__buy" onClick={() => window.dispatchEvent(new Event(CONNECT_EVENT))}>
-          Connect a wallet to buy
-        </button>
-      ) : shortOfUsdc ? (
-        <button type="button" className="btn btn--primary ticket__buy" onClick={() => void faucet.claim()} disabled={busy}>
-          {busy ? 'Sending' : 'Get $1,000 test USDC'}
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="btn btn--primary ticket__buy"
-          onClick={buy}
-          disabled={busy || !q || q.problem !== null || q.cost === 0n}
-        >
-          {busy ? 'Confirm in your wallet' : q && q.cost > 0n ? `Buy ${yes ? 'Yes' : 'No'} for ${usd(q.cost)}` : `Buy ${yes ? 'Yes' : 'No'}`}
-        </button>
-      )}
-      {q && !q.problem && q.cost > 0n && (
-        <p className="t-small muted">
-          Charged at most {usd(q.maxCost)} if the price moves before it lands. Opening a new market adds a small SOL deposit for
-          its account.
-        </p>
-      )}
-      {lowSol && (
-        <p className="t-small">
-          This wallet needs devnet SOL for fees:{' '}
-          <a className="link" href="https://faucet.solana.com" target="_blank" rel="noreferrer">faucet.solana.com</a>
-        </p>
-      )}
-
-      <div role="status" aria-live="polite" className="ticket__status">
-        {prepError && <p className="ticket__problem">{prepError}</p>}
-        {sent.status === 'done' && (
-          <p className="t-small">
-            {sent.label} landed.{' '}
-            <Link className="link" href={`/tx/${sent.signature}`}>
-              See the receipt
-            </Link>
-          </p>
-        )}
-        {sent.status === 'failed' && <p className="ticket__problem">{sent.message}</p>}
-        {faucet.state.status === 'done' && (
-          <p className="t-small">
-            $1,000 of test USDC arrived.{' '}
-            <a className="link" href={explorerTx(faucet.state.signature)} target="_blank" rel="noreferrer">
-              View transaction
-            </a>
-          </p>
-        )}
-        {faucet.state.status === 'failed' && <p className="ticket__problem">{faucet.state.message}</p>}
-      </div>
+      <BuyAction q={q} buying={buying} label={`Buy ${yes ? 'Yes' : 'No'}`} onBuy={buy} opensMarket={!entry} />
     </aside>
   );
 }
