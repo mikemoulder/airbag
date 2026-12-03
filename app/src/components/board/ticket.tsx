@@ -1,70 +1,19 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useClient } from '@solana/react';
-import { getCreateAssociatedTokenIdempotentInstruction } from '@solana-program/token';
-import { type Address } from '@solana/kit';
+import Link from 'next/link';
 
-import {
-  type BuyProblem,
-  Direction,
-  PYTH_SOL_USD_DEVNET,
-  Side,
-  buyInstructions,
-  directionFor,
-  fetchMaybePosition,
-  getDevnetClaimTestUsdcInstruction,
-  marketAndPosition,
-  marketKeyId,
-  quoteBuy,
-  readTradeState,
-  roundToTick,
-} from '@airbag/client';
+import { Direction, Side, directionFor, marketKeyId, quoteBuy, roundToTick } from '@airbag/client';
 
-import { useAccountState } from '@/hooks/use-account';
 import type { Board } from '@/hooks/use-board';
-import { useSend } from '@/hooks/use-send';
+import { SLIPPAGE_BPS, problemText, useBuy, useTestUsdc } from '@/hooks/use-buy';
 import { cents, parsePrice, parseUsd, pct, price, until, usd, when } from '@/lib/format';
-import { type AppClient, explorerTx } from '@/lib/kit';
+import { explorerTx } from '@/lib/links';
 import { CONNECT_EVENT } from '@/components/wallet-button';
 
 import type { Ladder } from './use-ladder';
 
 export type Pick = { level: bigint; direction: Direction; deadline: bigint; side: Side };
-
-/** Room for the price to move between the quote and the slot the buy lands in. */
-const SLIPPAGE_BPS = 300;
-
-export function problemText(problem: BuyProblem, minOrder: bigint): string {
-  switch (problem) {
-    case 'buys-paused':
-      return 'The pool has paused new buys.';
-    case 'asset-disabled':
-      return 'SOL markets are paused.';
-    case 'level-off-grid':
-      return 'Prices go in steps of one cent.';
-    case 'deadline-off-grid':
-    case 'deadline-out-of-range':
-      return 'Deadlines run from 5 minutes to 7 days out. Pick a deadline again.';
-    case 'price-rejected':
-      return 'The latest Pyth price failed a check (its confidence band is too wide). The next update comes within a minute.';
-    case 'price-stale':
-      return 'The Pyth price is over a minute old. Devnet updates come about every 30 seconds; try again shortly.';
-    case 'wrong-direction':
-    case 'already-touched':
-      return 'SOL is already past this price, so this market would settle at once.';
-    case 'market-not-open':
-      return 'This market has settled.';
-    case 'market-expired':
-      return 'This deadline has passed.';
-    case 'order-too-small':
-      return `The smallest order pays ${usd(minOrder)}.`;
-    case 'yes-not-offered':
-      return 'Yes is not sold at 99¢ or more: the touch is close to certain.';
-    case 'market-cap':
-      return 'That puts more of the pool on one market than it allows. Try a smaller payout.';
-  }
-}
 
 export function Ticket({
   board,
@@ -79,13 +28,11 @@ export function Ticket({
   pick: Pick | null;
   onPick: (p: Pick) => void;
 }) {
-  const client = useClient<AppClient>();
-  const account = useAccountState();
-  const { state: sent, send, reset, connected } = useSend();
+  const { buy: runBuy, sent, reset, connected, prepError, busy: buying } = useBuy();
+  const faucet = useTestUsdc();
+  const account = faucet.account;
   const [payoutText, setPayoutText] = useState('100');
   const [levelText, setLevelText] = useState('');
-  const [preparing, setPreparing] = useState(false);
-  const [prepError, setPrepError] = useState<string | null>(null);
 
   const spot = board.trade.price.price;
   const fallback = ladder.up[ladder.up.length - 1] ?? ladder.down[0];
@@ -127,63 +74,13 @@ export function Ticket({
     onPick({ level, direction, deadline: active.deadline, side: active.side });
   };
 
-  const claimUsdc = async () => {
-    if (!connected?.signer || !account.data) return;
-    await send('Get test USDC', [
-      getCreateAssociatedTokenIdempotentInstruction({
-        payer: connected.signer,
-        ata: account.data.usdcAccount,
-        owner: connected.account.address as Address,
-        mint: board.addrs.usdcMint,
-      }),
-      getDevnetClaimTestUsdcInstruction({
-        claimer: connected.signer,
-        testUsdcMint: board.addrs.usdcMint,
-        claimerUsdc: account.data.usdcAccount,
-        amount: 1_000_000_000n,
-      }),
-    ]);
+  const buy = () => {
+    if (!shares || !q || q.problem) return;
+    faucet.reset();
+    void runBuy(board.addrs, key, active.side, shares, `Buy ${yes ? 'Yes' : 'No'}`);
   };
 
-  const buy = async () => {
-    if (!connected?.signer || !shares || !q || q.problem) return;
-    setPreparing(true);
-    setPrepError(null);
-    reset();
-    try {
-      const owner = connected.account.address as Address;
-      const { market, position } = await marketAndPosition(board.addrs, key, owner);
-      // Quote again from what the program will read, so the bound covers the latest price.
-      const [fresh, existing] = await Promise.all([
-        readTradeState(client.rpc, board.addrs, market),
-        fetchMaybePosition(client.rpc, position),
-      ]);
-      const fq = quoteBuy(fresh, key, active.side, shares, SLIPPAGE_BPS);
-      if (fq.problem) {
-        setPrepError(problemText(fq.problem, fresh.pool.params.minOrder));
-        return;
-      }
-      const instructions = await buyInstructions({
-        buyer: connected.signer,
-        addrs: board.addrs,
-        key,
-        side: active.side,
-        shares,
-        maxCost: fq.maxCost,
-        priceAccount: PYTH_SOL_USD_DEVNET,
-        createMarket: fresh.market === null,
-        openPosition: !existing.exists,
-      });
-      setPreparing(false);
-      await send(`Buy ${yes ? 'Yes' : 'No'}`, instructions);
-    } catch (error) {
-      setPrepError(error instanceof Error ? error.message : String(error));
-    } finally {
-      setPreparing(false);
-    }
-  };
-
-  const busy = preparing || sent.status === 'pending';
+  const busy = buying || faucet.state.status === 'pending';
   const noEdge = !yes && q && !q.problem && q.unitPrice >= 990_000_000_000n;
 
   return (
@@ -256,7 +153,7 @@ export function Ticket({
           Connect a wallet to buy
         </button>
       ) : shortOfUsdc ? (
-        <button type="button" className="btn btn--primary ticket__buy" onClick={claimUsdc} disabled={busy}>
+        <button type="button" className="btn btn--primary ticket__buy" onClick={() => void faucet.claim()} disabled={busy}>
           {busy ? 'Sending' : 'Get $1,000 test USDC'}
         </button>
       ) : (
@@ -287,12 +184,21 @@ export function Ticket({
         {sent.status === 'done' && (
           <p className="t-small">
             {sent.label} landed.{' '}
-            <a className="link" href={explorerTx(sent.signature)} target="_blank" rel="noreferrer">
+            <Link className="link" href={`/tx/${sent.signature}`}>
+              See the receipt
+            </Link>
+          </p>
+        )}
+        {sent.status === 'failed' && <p className="ticket__problem">{sent.message}</p>}
+        {faucet.state.status === 'done' && (
+          <p className="t-small">
+            $1,000 of test USDC arrived.{' '}
+            <a className="link" href={explorerTx(faucet.state.signature)} target="_blank" rel="noreferrer">
               View transaction
             </a>
           </p>
         )}
-        {sent.status === 'failed' && <p className="ticket__problem">{sent.message}</p>}
+        {faucet.state.status === 'failed' && <p className="ticket__problem">{faucet.state.message}</p>}
       </div>
     </aside>
   );

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { type Address } from '@solana/kit';
 import { useClient } from '@solana/react';
 import {
   useConnect,
@@ -10,19 +9,14 @@ import {
   useWalletStatus,
   useWallets,
 } from '@solana/kit-plugin-wallet/react';
-import { getCreateAssociatedTokenIdempotentInstruction } from '@solana-program/token';
 
-import { getDevnetClaimTestUsdcInstruction } from '@airbag/client';
-
-import { useAccountState } from '@/hooks/use-account';
+import { useTestUsdc } from '@/hooks/use-buy';
 import { useMounted } from '@/hooks/use-mounted';
-import { useSend } from '@/hooks/use-send';
 import { short, usd } from '@/lib/format';
-import { type AppClient, addresses, explorerTx } from '@/lib/kit';
+import { type AppClient, explorerTx } from '@/lib/kit';
 
 /** Dispatched on window by any button that needs a wallet; opens the wallet panel. */
 export const CONNECT_EVENT = 'airbag:connect';
-const FAUCET_USDC = 1_000_000_000n; // $1,000 of test USDC
 
 export function WalletButton() {
   const client = useClient<AppClient>();
@@ -31,8 +25,8 @@ export function WalletButton() {
   const status = useWalletStatus(client);
   const connect = useConnect(client);
   const disconnect = useDisconnect(client);
-  const account = useAccountState();
-  const faucet = useSend();
+  const faucet = useTestUsdc();
+  const account = faucet.account;
   const mounted = useMounted();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -70,26 +64,6 @@ export function WalletButton() {
       : status === 'connecting'
         ? 'Connecting'
         : 'Connect wallet';
-
-  const claim = async () => {
-    if (!connected?.signer || !account.data) return;
-    const addrs = await addresses();
-    const signer = connected.signer;
-    await faucet.send('Get test USDC', [
-      getCreateAssociatedTokenIdempotentInstruction({
-        payer: signer,
-        ata: account.data.usdcAccount,
-        owner: connected.account.address as Address,
-        mint: addrs.usdcMint,
-      }),
-      getDevnetClaimTestUsdcInstruction({
-        claimer: signer,
-        testUsdcMint: addrs.usdcMint,
-        claimerUsdc: account.data.usdcAccount,
-        amount: FAUCET_USDC,
-      }),
-    ]);
-  };
 
   return (
     <div className="wallet" ref={box}>
@@ -156,7 +130,7 @@ export function WalletButton() {
                 <p className="t-small muted">This wallet signs v0 transactions; Airbag sends it those.</p>
               )}
               <div className="wallet__actions">
-                <button type="button" className="btn btn--secondary btn--sm" onClick={claim} disabled={faucet.state.status === 'pending'}>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => void faucet.claim()} disabled={faucet.state.status === 'pending'}>
                   {faucet.state.status === 'pending' ? 'Sending' : 'Get $1,000 test USDC'}
                 </button>
                 <button type="button" className="link wallet__disconnect" onClick={() => { disconnect.dispatch(); setOpen(false); }}>
