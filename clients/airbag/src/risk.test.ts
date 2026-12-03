@@ -3,8 +3,10 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 
-import { Direction } from './generated';
-import { type Exposure, crashTest, payoutAt, worstCase } from './risk';
+import { address } from '@solana/kit';
+
+import { Direction, type Market } from './generated';
+import { type Exposure, crashTest, exposureOf, payoutAt, worstCase } from './risk';
 
 const SPOT = 6_800_000_000n; // $68.00 at exponent -8
 const $ = (n: number) => BigInt(Math.round(n * 1e6));
@@ -59,4 +61,40 @@ test('random books never exceed their reserve at any price', () => {
     const reserved = worstCase(markets);
     for (const s of crashTest(markets, SPOT, [-6_000, -2_000, -500, 0, 500, 2_000, 6_000])) assert.ok(s.payout <= reserved);
   }
+});
+
+test('a market past its deadline no longer moves with the price, and a paid one drops out', () => {
+  const key = address('11111111111111111111111111111111');
+  const T0 = 1_800_000_000n;
+  const m: Market = {
+    discriminator: new Uint8Array(8),
+    pool: key,
+    asset: key,
+    feedId: new Uint8Array(32),
+    level: 7_000_000_000n,
+    direction: Direction.Up,
+    deadline: T0 + 3_600n,
+    openedAt: T0,
+    creator: key,
+    yesShares: $(300),
+    noShares: $(120),
+    yesPremiums: 0n,
+    noPremiums: 0n,
+    reserved: $(300),
+    marked: 0n,
+    positions: 2,
+    bump: 255,
+    padding: new Uint8Array(32),
+    status: { __kind: 'Open' },
+  };
+  const live = exposureOf(m, T0 + 3_600n)!; // at the deadline a touch still counts
+  assert.equal(live.owed, null);
+  assert.equal(payoutAt([live], 7_100_000_000n), $(300));
+  assert.equal(payoutAt([live], 6_900_000_000n), $(120));
+  const ended = exposureOf(m, T0 + 3_601n)!;
+  assert.equal(ended.owed, $(300));
+  assert.equal(payoutAt([ended], 6_900_000_000n), $(300));
+  const paying = exposureOf({ ...m, status: { __kind: 'ResolvedNo', resolvedAt: T0 + 3_700n }, reserved: $(40) }, T0 + 4_000n)!;
+  assert.equal(paying.owed, $(40));
+  assert.equal(exposureOf({ ...m, status: { __kind: 'ResolvedNo', resolvedAt: T0 + 3_700n }, reserved: 0n }, T0 + 4_000n), null);
 });

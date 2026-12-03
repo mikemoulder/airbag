@@ -24,13 +24,18 @@ export type Exposure = {
   owed: bigint | null;
 };
 
-/** A market's exposure, or null when it owes nothing more (every position paid). */
-export function exposureOf(m: Market): Exposure | null {
-  if (m.status.__kind !== 'Open') {
-    return m.reserved > 0n ? { level: m.level, direction: m.direction, yes: 0n, no: 0n, owed: m.reserved } : null;
-  }
+/**
+ * A market's exposure at `now` (unix seconds), or null when it owes nothing more.
+ * Past its deadline an open market can no longer be touched by any future price (a proof
+ * must be published no later than the deadline): it settles on what already happened, so
+ * until it does, it counts at its worst outcome, as the program holds it back.
+ */
+export function exposureOf(m: Market, now: bigint): Exposure | null {
+  const base = { level: m.level, direction: m.direction, yes: m.yesShares, no: m.noShares };
+  if (m.status.__kind !== 'Open') return m.reserved > 0n ? { ...base, yes: 0n, no: 0n, owed: m.reserved } : null;
   if (m.yesShares === 0n && m.noShares === 0n) return null;
-  return { level: m.level, direction: m.direction, yes: m.yesShares, no: m.noShares, owed: null };
+  if (now > m.deadline) return { ...base, owed: m.yesShares > m.noShares ? m.yesShares : m.noShares };
+  return { ...base, owed: null };
 }
 
 /** What the pool pays if SOL goes to `target` and stays there until every deadline. */
