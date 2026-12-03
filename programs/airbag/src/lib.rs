@@ -88,4 +88,16 @@ pub mod airbag {
     pub fn user_buy(ctx: Context<UserBuy>, side: Side, shares: u64, max_cost: u64) -> Result<()> {
         handle_user_buy(ctx, side, shares, max_cost)
     }
+
+    pub fn public_settle_touch(ctx: Context<PublicSettleTouch>) -> Result<()> {
+        handle_public_settle_touch(ctx)
+    }
+
+    pub fn public_settle_no(ctx: Context<PublicSettleNo>) -> Result<()> {
+        handle_public_settle_no(ctx)
+    }
+
+    pub fn public_claim(ctx: Context<PublicClaim>) -> Result<()> {
+        handle_public_claim(ctx)
+    }
 }
