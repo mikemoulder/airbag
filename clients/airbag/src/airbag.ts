@@ -10,6 +10,7 @@ import {
   address,
   getAddressDecoder,
   getAddressEncoder,
+  getBase58Encoder,
   getI64Encoder,
   getProgramDerivedAddress,
   getUtf8Encoder,
@@ -223,6 +224,42 @@ export function decodeEventInstruction(data: ReadonlyUint8Array): DecodedEvent |
   } catch {
     return null;
   }
+}
+
+/** The parts of a getTransaction response (encoding json) that events are read from. */
+export type TransactionWithEvents = {
+  transaction: { message: { accountKeys: readonly Address[] } };
+  meta: {
+    err: unknown;
+    innerInstructions?: readonly { instructions: readonly { programIdIndex: number; accounts: readonly number[]; data: string }[] }[] | null;
+    loadedAddresses?: { writable: readonly Address[]; readonly: readonly Address[] } | null;
+  } | null;
+};
+
+/**
+ * The Airbag events a confirmed transaction emitted, in order. Only inner instructions
+ * from the program to itself, passing its event authority, count: that PDA can sign only
+ * inside the program, so a lookalike instruction from anywhere else cannot forge a
+ * receipt. A failed transaction emitted nothing.
+ */
+export function eventsFromTransaction(tx: TransactionWithEvents, eventAuthority: Address): DecodedEvent[] {
+  if (!tx.meta || tx.meta.err) return [];
+  const keys = [
+    ...tx.transaction.message.accountKeys,
+    ...(tx.meta.loadedAddresses?.writable ?? []),
+    ...(tx.meta.loadedAddresses?.readonly ?? []),
+  ];
+  const base58 = getBase58Encoder();
+  const events: DecodedEvent[] = [];
+  for (const group of tx.meta.innerInstructions ?? []) {
+    for (const ix of group.instructions) {
+      if (keys[ix.programIdIndex] !== AIRBAG_PROGRAM_ADDRESS) continue;
+      if (ix.accounts.length !== 1 || keys[ix.accounts[0]] !== eventAuthority) continue;
+      const event = decodeEventInstruction(base58.encode(ix.data));
+      if (event) events.push(event);
+    }
+  }
+  return events;
 }
 
 export const addressDecoder = getAddressDecoder();

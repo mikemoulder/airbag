@@ -11,7 +11,8 @@
     "test:client": "npm test -w @airbag/client",
     "setup:devnet": "tsx scripts/setup-devnet.ts",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p clients/airbag && tsc --noEmit -p keeper",
-    "trade": "tsx scripts/trade.ts"
+    "trade": "tsx scripts/trade.ts",
+    "receipt": "tsx scripts/receipt.ts"
   },
   "engines": {
     "node": ">=22"
