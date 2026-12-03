@@ -279,53 +279,46 @@ main > section.app-section { height: auto; min-height: 100vh; min-height: 100svh
   .feed__meta { justify-items: start; grid-auto-flow: column; justify-content: start; gap: var(--s-3); }
 }
 
-/* ---- protect */
-.protect__title { max-width: 18ch; }
-.protect { display: grid; gap: var(--s-6); }
-.lookup { display: grid; gap: var(--s-2); max-width: 720px; }
-.lookup__label { font-size: var(--t-label); font-weight: 500; color: var(--muted); }
-.lookup__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); }
-.lookup input,
-.cover__form input {
-  height: 48px; width: 100%; padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm);
-  background: var(--bg); color: var(--ink); font: 400 var(--t-body)/1 var(--font-mono); font-variant-numeric: tabular-nums;
+/* ---- Protect: the board's window again. Phoenix on the left (the wallet, its SOL perps,
+   Hawkeye's numbers for the one picked), the cover on the right (the ticket, then your positions) */
+main > section.app-page { --h: 1; }
+.lookup-bar { justify-content: flex-start; }
+.lookup-bar input {
+  flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--u-line-2, var(--line)); border-radius: 8px;
+  background: var(--u-bg, var(--bg)); color: var(--ink); font: 400 13px/1 var(--font-mono);
 }
-.lookup input:focus-visible,
-.cover__form input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.lookup__hint { line-height: 1.6; }
+.lookup-bar input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.lookup-bar .btn { flex: none; }
+.protect-app__body { display: grid; gap: 14px; align-content: start; padding: 14px 16px 20px; }
+.protect-app__hint { font-size: 13px; line-height: 20px; color: var(--u-muted, var(--muted)); }
+.protect-app__state { padding: 24px 0; color: var(--u-muted, var(--muted)); }
+.protect-app__source--recorded { padding: 2px 8px; border-radius: 6px; background: color-mix(in oklab, var(--accent) 40%, var(--u-bg)); color: var(--ink); }
 .textlink {
   padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer;
   text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
 }
 .textlink:hover { text-decoration-thickness: 2px; }
-.protect__state { padding: var(--s-6) 0; }
-.protect__source { padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); background: var(--surface); }
-.protect__source--recorded { background: color-mix(in srgb, var(--accent) 35%, var(--bg)); }
-.protect__list { display: grid; gap: var(--s-5); }
-.protect__others { max-width: 72ch; }
-.protect__fine { max-width: 72ch; padding-top: var(--s-4); border-top: 1px solid var(--line); }
-
-.cover {
-  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-7);
-  padding: var(--s-6); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg);
+/* the wallet's SOL perps: one row each, the picked one marked like the board's spot row */
+.pos-list { display: grid; border: 1px solid var(--u-line); border-radius: 10px; overflow: hidden; }
+.pos-list__head, .pos-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 14px; }
+.pos-list__head { min-height: 32px; font-size: 13px; color: var(--u-muted, var(--muted)); background: var(--u-fill); }
+.pos-row {
+  min-height: 52px; border: 0; border-top: 1px solid var(--u-line); background: var(--u-bg); color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur, 200ms) var(--ease, ease);
 }
-.cover--plain { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
-.cover__facts { display: grid; gap: var(--s-4); align-content: start; }
-.cover__title { font: 500 var(--t-h3)/1.2 var(--font-display, var(--font-text)); letter-spacing: -0.02em; }
-.cover__dl { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4) var(--s-5); margin: 0; }
-.cover__dl dt { font-size: var(--t-label); font-weight: 500; color: var(--muted); }
-.cover__dl dd { margin: var(--s-1) 0 0; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
-.cover__form { display: grid; gap: var(--s-4); align-content: start; padding-left: var(--s-7); border-left: 1px solid var(--line); }
-.cover__form .field { display: grid; gap: var(--s-2); }
-.cover__form label { font-size: var(--t-label); font-weight: 500; color: var(--muted); }
-.cover__what { font: 500 var(--t-card)/1.35 var(--font-text); letter-spacing: -0.01em; }
-@media (max-width: 1023px) {
-  .cover { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
-  .cover__form { padding-left: 0; border-left: 0; padding-top: var(--s-6); border-top: 1px solid var(--line); }
-}
+.pos-row:hover { background: var(--u-fill); }
+.pos-row[aria-pressed="true"] { background: var(--u-tint, var(--surface)); box-shadow: inset 3px 0 0 var(--accent); }
+.pos-row__what { display: grid; gap: 2px; }
+.pos-row__what b { font-weight: 500; }
+.pos-row__num { justify-self: end; text-align: right; font-variant-numeric: tabular-nums; }
+.pos-facts { display: grid; gap: 10px; }
+.ticket .field__label { font-size: 13px; font-weight: 500; color: var(--u-muted, var(--muted)); }
+.ticket .shot__steps { margin: 0; }
+@media (max-width: 1279px) { .protect-app.fill { flex: 1 0 auto; } }
 @media (max-width: 639px) {
-  .cover { padding: var(--s-5); }
-  .lookup__row { grid-template-columns: minmax(0, 1fr); }
+  .lookup-bar { flex-direction: row; }
+  .lookup-bar input, .lookup-bar .btn { min-height: 44px; }
+  .pos-row { min-height: 56px; }
 }
 
 /* ---- market */

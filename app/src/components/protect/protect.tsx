@@ -1,5 +1,10 @@
 'use client';
 
+// Protect as one window, the board's app-frame: Phoenix on the left (the wallet, its SOL perps
+// and Hawkeye's numbers for the one picked), the cover on the right (the ticket, then the
+// trader's own positions). With no wallet connected it opens on a public Phoenix trader, named
+// as such, so the window always shows a real position.
+
 import { type FormEvent, useState } from 'react';
 import useSWR from 'swr';
 import { isAddress } from '@solana/kit';
@@ -13,7 +18,7 @@ import type { AppClient } from '@/lib/kit';
 import { type ProtectPosition, type ProtectView, SAMPLE_WALLETS } from '@/lib/protect-types';
 import { Positions } from '@/components/board/positions';
 
-import { CoverCard } from './cover-card';
+import { CoverTicket, PositionFacts, dollars, sizeText } from './cover-card';
 
 async function readProtect(wallet: string): Promise<ProtectView> {
   const res = await fetch(`/api/protect/${wallet}`);
@@ -41,9 +46,12 @@ export function Protect() {
   const [typed, setTyped] = useState('');
   const [chosen, setChosen] = useState<string | null>(null);
   const [typedError, setTypedError] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
 
   const mine = mounted && connected ? (connected.account.address as string) : null;
-  const wallet = chosen ?? mine;
+  // A public trader until a wallet is connected or looked up.
+  const wallet = chosen ?? mine ?? (mounted ? SAMPLE_WALLETS[0] : null);
+  const sample = wallet !== null && wallet !== mine && (SAMPLE_WALLETS as readonly string[]).includes(wallet);
   const { data, error, isLoading } = useSWR(wallet ? ['airbag:protect', wallet] : null, ([, w]) => readProtect(w), {
     refreshInterval: 30_000,
     revalidateOnFocus: false,
@@ -57,27 +65,49 @@ export function Protect() {
       return;
     }
     setTypedError(null);
+    setPickedId(null);
     setChosen(text);
   };
   const pick = (w: string) => {
-    setTyped(w);
+    setTyped('');
     setTypedError(null);
+    setPickedId(null);
     setChosen(w);
   };
 
   const now = board ? chainNow(board, nowSeconds) : null;
+  const shown = data && data.wallet === wallet ? data : null;
+  const positions = shown?.positions ?? [];
+  const picked = positions.find((p) => p.id === pickedId) ?? positions[0] ?? null;
 
   return (
-    <div className="protect">
-      <form className="lookup" onSubmit={lookUp}>
-        <label htmlFor="p-wallet" className="lookup__label">
-          Phoenix wallet
-        </label>
-        <div className="lookup__row">
+    <div className="ui app protect-app fill">
+      <div className="app__bar">
+        <span className="ui-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="ui-title">Airbag</span>
+        <span className="ui-meta">Protect</span>
+        <span className="ui-spacer" />
+        {shown && (
+          <span className={`ui-meta protect-app__source${shown.source === 'recorded' ? ' protect-app__source--recorded' : ''}`}>
+            {shown.source === 'live'
+              ? `Live from Phoenix · read ${utcTime(shown.fetchedAt)}`
+              : `Recorded from Phoenix on ${shown.fetchedAt.slice(0, 10)}`}
+          </span>
+        )}
+      </div>
+
+      <div className="app__pane app__pane--list">
+        <form className="app__tools lookup-bar" onSubmit={lookUp}>
+          <label htmlFor="p-wallet" className="sr-only">
+            Phoenix wallet
+          </label>
           <input
             id="p-wallet"
-            className="mono"
-            placeholder={mine ?? 'Paste any Solana address'}
+            placeholder={mine ? short(mine) : 'Any Solana wallet on Phoenix'}
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             spellCheck={false}
@@ -86,71 +116,130 @@ export function Protect() {
           <button type="submit" className="btn btn--secondary">
             Look up
           </button>
-        </div>
-        {typedError && <p className="ticket__problem">{typedError}</p>}
-        <p className="t-small muted lookup__hint">
-          Phoenix positions are public. {mine && chosen && chosen !== mine ? (
-            <button type="button" className="textlink" onClick={() => { setTyped(''); setChosen(null); }}>Back to your wallet</button>
-          ) : mine ? 'Showing your connected wallet.' : 'Connect the wallet you trade with, or'}{' '}
-          try a public trader: <button type="button" className="textlink" onClick={() => pick(SAMPLE_WALLETS[0])}>a SOL short</button>,{' '}
-          <button type="button" className="textlink" onClick={() => pick(SAMPLE_WALLETS[1])}>a SOL long</button>.
-        </p>
-      </form>
+        </form>
 
-      {!wallet ? null : !data ? (
-        <p className="t-body muted protect__state">
-          {error ? error.message : isLoading ? 'Reading Phoenix positions and asking Hawkeye for liquidation prices.' : ''}
-        </p>
-      ) : (
-        <>
-          <p className={`t-small protect__source${data.source === 'recorded' ? ' protect__source--recorded' : ''}`}>
-            {data.source === 'live' ? (
-              <>Live from Phoenix for {short(data.wallet)}, read at {utcTime(data.fetchedAt)}.</>
-            ) : (
+        <div className="protect-app__body">
+          {typedError && <p className="ticket__problem">{typedError}</p>}
+          <p className="protect-app__hint">
+            {sample ? (
               <>
-                <strong>Recorded</strong>: Phoenix&rsquo;s answer for {short(data.wallet)} saved at {utcTime(data.fetchedAt)} on{' '}
-                {data.fetchedAt.slice(0, 10)}. {data.note}
+                Showing a public Phoenix trader, {short(wallet!)}. Positions are public: look up any wallet{mine ? '' : ', or connect yours'}.
               </>
-            )}
+            ) : wallet && wallet === mine ? (
+              <>Showing your connected wallet, {short(wallet)}.</>
+            ) : wallet ? (
+              <>
+                Showing {short(wallet)}.
+                {mine && (
+                  <>
+                    {' '}
+                    <button type="button" className="textlink" onClick={() => pick(mine)}>
+                      Back to your wallet
+                    </button>
+                    .
+                  </>
+                )}
+              </>
+            ) : null}{' '}
+            Public traders (their positions change):{' '}
+            <button type="button" className="textlink mono" onClick={() => pick(SAMPLE_WALLETS[0])}>
+              {short(SAMPLE_WALLETS[0])}
+            </button>
+            ,{' '}
+            <button type="button" className="textlink mono" onClick={() => pick(SAMPLE_WALLETS[1])}>
+              {short(SAMPLE_WALLETS[1])}
+            </button>
+            .
           </p>
 
-          {data.positions.length === 0 && (
-            <p className="t-body protect__state">
-              No open SOL perp on Phoenix for this wallet{data.others.length > 0 ? '' : ', and nothing else open either'}.
+          {!shown ? (
+            <p className="protect-app__state">
+              {error ? error.message : isLoading || wallet ? 'Reading Phoenix positions and asking Hawkeye for liquidation prices.' : ''}
+            </p>
+          ) : positions.length === 0 ? (
+            <p className="protect-app__state">
+              No open SOL perp on Phoenix for this wallet{shown.others.length > 0 ? '' : ', and nothing else open either'}.
+            </p>
+          ) : (
+            <>
+              {shown.source === 'recorded' && shown.note && <p className="ticket__note">{shown.note}</p>}
+              <div className="pos-list" role="group" aria-label="SOL perps on Phoenix">
+                <div className="pos-list__head" aria-hidden="true">
+                  <span>SOL-PERP</span>
+                  <span className="pos-row__num">Entry</span>
+                  <span className="pos-row__num">Liquidation</span>
+                </div>
+                {positions.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="pos-row"
+                    aria-pressed={picked?.id === p.id}
+                    onClick={() => setPickedId(p.id)}
+                  >
+                    <span className="pos-row__what">
+                      <b>
+                        {p.side === 'long' ? 'Long' : 'Short'} {sizeText(p.size)} SOL
+                      </b>
+                      <span className="ui-meta">Subaccount {p.subaccount}</span>
+                    </span>
+                    <span className="pos-row__num mono">{dollars(p.entry)}</span>
+                    <span className="pos-row__num mono">{p.liquidation !== null ? dollars(p.liquidation) : 'none'}</span>
+                  </button>
+                ))}
+              </div>
+              {picked && picked.status === 'found' && <PositionFacts p={picked} board={board} />}
+            </>
+          )}
+
+          {shown && shown.others.length > 0 && (
+            <p className="ticket__note">
+              Also open, not covered because Airbag lists SOL only:{' '}
+              {shown.others.map((o) => `${o.symbol} ${o.side} ${o.size.toLocaleString('en-US', { maximumFractionDigits: 4 })}`).join(' · ')}
+              {shown.truncated ? ' · and more' : ''}.
             </p>
           )}
-          <div className="protect__list">
-            {data.positions.map((p) =>
-              p.status === 'found' && board && now !== null ? (
-                <CoverCard key={p.id} p={p} board={board} now={now} nowSeconds={nowSeconds} />
-              ) : (
-                <article key={p.id} className="cover cover--plain">
-                  <h3 className="cover__title">
-                    {p.side === 'long' ? 'Long' : 'Short'} {p.size} SOL at ${p.entry.toFixed(2)}
-                  </h3>
-                  <p className="t-body muted">{p.status === 'found' ? 'Loading the pool’s prices.' : STATUS_TEXT[p.status]}</p>
-                </article>
-              ),
-            )}
-          </div>
+        </div>
+      </div>
 
-          {data.others.length > 0 && (
-            <p className="t-small muted protect__others">
-              Also open, not covered yet because Airbag lists SOL only:{' '}
-              {data.others.map((o) => `${o.symbol} ${o.side} ${o.size.toLocaleString('en-US', { maximumFractionDigits: 4 })}`).join(' · ')}
-              {data.truncated ? ' · and more' : ''}.
-            </p>
-          )}
-        </>
-      )}
-
-      {board && <Positions board={board} nowSeconds={nowSeconds} />}
-
-      <p className="t-small muted protect__fine">
-        Airbag pays when Pyth&rsquo;s signed SOL price touches the level, and never checks whether Phoenix liquidated anyone.
-        Phoenix liquidates on its own mark price, which tracks Pyth closely but not exactly. Phoenix positions are read from
-        mainnet; Airbag runs on devnet, so cover here is bought with test USDC.
-      </p>
+      <div className="app__pane app__pane--open">
+        {picked && picked.status === 'found' && board && now !== null ? (
+          <CoverTicket key={`${wallet}:${picked.id}`} p={picked} board={board} now={now} nowSeconds={nowSeconds} />
+        ) : picked && picked.status !== 'found' ? (
+          <section className="ticket" aria-labelledby="cover-none-h">
+            <div className="ticket__head">
+              <h3 id="cover-none-h" className="ticket__title">
+                No cover for this position
+              </h3>
+            </div>
+            <p className="ticket__note">{STATUS_TEXT[picked.status]}</p>
+          </section>
+        ) : (
+          <section className="ticket" aria-labelledby="cover-how-h">
+            <div className="ticket__head">
+              <h3 id="cover-how-h" className="ticket__title">
+                How the cover pays
+              </h3>
+              <span className="ui-meta">One Yes at the liquidation price</span>
+            </div>
+            <ol className="shot__steps">
+              <li>
+                <span className="shot__dot" />
+                Airbag reads the position and Hawkeye&rsquo;s liquidation price
+              </li>
+              <li>
+                <span className="shot__dot" />
+                You buy a Yes at that price, for one, three or seven days
+              </li>
+              <li>
+                <span className="shot__dot shot__dot--on" />
+                If Pyth&rsquo;s SOL price touches it, the pool pays you in USDC
+              </li>
+            </ol>
+          </section>
+        )}
+        {board && <Positions board={board} nowSeconds={nowSeconds} />}
+      </div>
     </div>
   );
 }

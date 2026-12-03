@@ -1,7 +1,8 @@
-// The dealt centred hero (assets/layout/hero-centred.html): a pill, the h1 with the mark inline,
-// the lead, two buttons, then one window on the lit frame. The window tells one real market's
-// story from devnet, step by step (layout.js [data-ly-steps]): market 7VSg, Dec 3 2026, from its
-// events (Bought, TouchProven, Claimed). Every figure below is from those transactions.
+// The dealt centred hero (assets/layout/hero-centred.html): a pill, the h1 in type alone (no
+// inline mark: the centring check measures the text), the lead, two buttons, then one window
+// on the lit frame. The window tells one real market's story from devnet, step by step
+// (layout.js [data-ly-steps]): market 7VSg, Dec 3 2026, from its events (Bought, TouchProven,
+// Claimed). Every figure below is from those transactions.
 
 import Link from 'next/link';
 
