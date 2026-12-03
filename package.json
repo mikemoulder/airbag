@@ -9,7 +9,8 @@
     "codegen": "node scripts/codegen.mjs",
     "test:client": "npm test -w @airbag/client",
     "setup:devnet": "tsx scripts/setup-devnet.ts",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p clients/airbag"
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p clients/airbag",
+    "trade": "tsx scripts/trade.ts"
   },
   "engines": {
     "node": ">=22"
