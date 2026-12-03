@@ -7,7 +7,9 @@
   ],
   "scripts": {
     "codegen": "node scripts/codegen.mjs",
-    "test:client": "npm test -w @airbag/client"
+    "test:client": "npm test -w @airbag/client",
+    "setup:devnet": "tsx scripts/setup-devnet.ts",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p clients/airbag"
   },
   "engines": {
     "node": ">=22"
@@ -15,6 +17,10 @@
   "devDependencies": {
     "@codama/nodes-from-anchor": "^1.5.6",
     "@codama/renderers-js": "^2.9.1",
+    "@solana-program/token": "^0.18.0",
+    "@solana/kit": "^8.6.0",
+    "@solana/kit-plugin-rpc": "^0.23.0",
+    "@solana/kit-plugin-signer": "^0.23.0",
     "@types/node": "^22.20.7",
     "codama": "^1.11.0",
     "tsx": "^4.23.15",
