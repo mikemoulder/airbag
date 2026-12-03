@@ -51,3 +51,6 @@ keys/
 
 # Local working config
 hackathon.yml
+
+# Local Claude tooling (skills, settings): not part of the submission
+.claude/
