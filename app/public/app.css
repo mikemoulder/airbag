@@ -303,6 +303,17 @@ main > section.app-page { --h: 1; }
 }
 .chip-btn:hover { background: var(--u-fill); }
 .chip-btn[aria-pressed="true"] { border-color: var(--ink); background: var(--u-fill); }
+/* the price rail: SOL now, the move, where the cover pays; labels run away from each other */
+.rail { position: relative; height: 76px; margin: 2px 8px 0; }
+.rail__line { position: absolute; left: -8px; right: -8px; top: 44px; height: 2px; border-radius: 2px; background: var(--u-line-2, var(--u-line)); }
+.rail__band { position: absolute; top: 41px; height: 8px; border-radius: 4px; background: var(--accent); }
+.rail__dot { position: absolute; top: 39px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--u-bg); }
+.rail__tick { position: absolute; top: 33px; width: 2px; height: 24px; margin-left: -1px; background: var(--ink); }
+.rail__label { position: absolute; top: 0; display: grid; font-size: 12.5px; line-height: 16px; white-space: nowrap; }
+.rail__label b { font-weight: 500; }
+.rail__label--right { transform: translateX(-4px); }
+.rail__label--left { transform: translateX(calc(-100% + 4px)); text-align: right; }
+.rail__move { position: absolute; top: 56px; transform: translateX(-50%); font-size: 12px; line-height: 16px; color: var(--u-muted, var(--muted)); }
 .protect-app__body { display: grid; gap: 14px; align-content: start; padding: 14px 16px 20px; }
 .protect-app__hint { font-size: 13px; line-height: 20px; color: var(--u-muted, var(--muted)); }
 .protect-app__state { padding: 24px 0; color: var(--u-muted, var(--muted)); }
