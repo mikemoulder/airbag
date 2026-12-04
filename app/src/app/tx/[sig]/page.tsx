@@ -16,7 +16,7 @@ import {
 import { transactionEvents } from '@/lib/activity-server';
 import { price, short, usd } from '@/lib/format';
 import { explorerAddress, explorerTx } from '@/lib/links';
-import { serverRpc } from '@/lib/server-rpc';
+import { isRateLimited, serverRpc } from '@/lib/server-rpc';
 
 export const metadata: Metadata = {
   title: 'Receipt: what an Airbag transaction proved and paid',
@@ -58,7 +58,17 @@ export default async function ReceiptPage({ params }: { params: Promise<{ sig: s
   if (!isSignature(sig)) {
     return <Shell title="Not a transaction signature" lead="Check the link: a signature is 87 or 88 base58 characters." />;
   }
-  const got = await transactionEvents(sig).catch(() => null);
+  let got: Awaited<ReturnType<typeof transactionEvents>>;
+  try {
+    got = await transactionEvents(sig);
+  } catch (error) {
+    // A failed read says nothing about the transaction, so it is not reported as missing.
+    return isRateLimited(error) ? (
+      <Shell title="Devnet is busy" lead="The devnet node is limiting how often this server may ask. Reload in a few seconds." />
+    ) : (
+      <Shell title="Devnet did not answer" lead="The read failed before the transaction came back. Reload in a few seconds." />
+    );
+  }
   if (!got) {
     return <Shell title="Transaction not found yet" lead="Devnet may not have confirmed it yet. Reload in a few seconds." />;
   }

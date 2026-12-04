@@ -359,7 +359,7 @@ try {
     for (let attempt = 0; attempt < 6 && receipt === null; attempt++) {
       const heading = await waitFor<string>('the receipt', `document.querySelector('main h1')?.textContent || null`, 60_000);
       if (/bought/i.test(heading)) receipt = heading;
-      else if (/not found yet/i.test(heading)) {
+      else if (/not found yet|devnet is busy|devnet did not answer/i.test(heading)) {
         await sleep(3_000);
         await cdp('Page.reload');
         await sleep(1_000);

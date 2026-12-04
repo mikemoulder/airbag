@@ -9,7 +9,7 @@ import { type Address, type Signature } from '@solana/kit';
 
 import { AIRBAG_PROGRAM_ADDRESS, type DecodedEvent, airbagAddresses, eventsFromTransaction } from '@airbag/client';
 
-import { isRateLimited, serverRpc } from './server-rpc';
+import { feedRpc, isRateLimited, serverRpc } from './server-rpc';
 
 export type ActivityItem = {
   signature: string;
@@ -28,10 +28,13 @@ type Feed = { at: number; items: ActivityItem[] } | null;
 const feeds = new Map<string, Feed>();
 const inflight = new Map<string, Promise<ActivityItem[]>>();
 
-/** One transaction's events, verified to come from the program's own event authority. */
-export async function transactionEvents(signature: string) {
+/**
+ * One transaction's events, verified to come from the program's own event authority. A
+ * receipt reads through the retrying client; the feed passes its own, which does not wait.
+ */
+export async function transactionEvents(signature: string, rpc: typeof serverRpc = serverRpc) {
   const { eventAuthority } = await airbagAddresses();
-  const tx = await serverRpc
+  const tx = await rpc
     .getTransaction(signature as Signature, { encoding: 'json', maxSupportedTransactionVersion: 1, commitment: 'confirmed' })
     .send();
   if (!tx) return null;
@@ -39,7 +42,7 @@ export async function transactionEvents(signature: string) {
 }
 
 async function read(account: Address, limit: number): Promise<ActivityItem[]> {
-  const sigs = await serverRpc.getSignaturesForAddress(account, { limit, commitment: 'confirmed' }).send();
+  const sigs = await feedRpc.getSignaturesForAddress(account, { limit, commitment: 'confirmed' }).send();
   const ok = sigs.filter((s) => !s.err);
   let fetched = 0;
   for (const s of ok) {
@@ -47,7 +50,7 @@ async function read(account: Address, limit: number): Promise<ActivityItem[]> {
     if (fetched >= MAX_NEW_PER_READ) break;
     fetched++;
     try {
-      const got = await transactionEvents(s.signature);
+      const got = await transactionEvents(s.signature, feedRpc);
       if (!got) continue; // not visible to this node yet; try again next read
       decoded.set(
         s.signature,

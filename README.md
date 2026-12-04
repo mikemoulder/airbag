@@ -225,7 +225,7 @@ Tests, all passing on Dec 4:
 | Program: Pyth parser, then LiteSVM on the deployable binary | 5 + 29 | `NO_DNA=1 anchor build --ignore-keys && cargo test -p airbag` |
 | TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk | 28 | `npm test -w @airbag/client` |
 | Keeper: duty planning, volatility, a replay of real prices | 13 | `npm test -w @airbag/keeper` |
-| App: Protect's cover rules | 6 | `npm test -w @airbag/app` |
+| App: Protect's cover rules, the server's retries on a rate-limited node | 12 | `npm test -w @airbag/app` |
 | Browser on devnet: connect a wallet, take test USDC, buy from the board or Protect, open the receipt, or decline in the wallet | end to end | `npm run e2e:browser [-- --page protect \| --reject]` |
 
 ## Quick start

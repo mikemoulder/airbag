@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --import tsx --test src/lib/cover.test.ts"
+    "test": "node --import tsx --test src/lib/cover.test.ts src/lib/rpc-retry.test.ts"
   },
   "dependencies": {
     "@airbag/client": "*",
