@@ -26,7 +26,11 @@ back.
 
 Liquidation depends on the path the price takes, not on where it ends: one print through
 the level closes the position. A hedge that settles on the price at expiry misses exactly
-the case that hurts. Prediction markets that ask about prices list a few fixed levels,
+the case that hurts. In October 2025, by Coinbase's minute prices, SOL touched 57 levels
+set 2.5% to 20% from its midnight price within the day, and 28 of them were back across
+by the close. On Oct 10 it
+fell from $221.03 to $176.85 at 21:25 UTC and closed at $188.82: a level 15% down was
+touched at 21:13, and a hedge settled on the close paid nothing for it. Prediction markets that ask about prices list a few fixed levels,
 each its own thin market, so the level a trader needs is rarely on offer, and they
 resolve hours or days later.
 
@@ -182,6 +186,18 @@ From a buy to a payout, with times measured on devnet on Dec 3:
   for settlement are skipped. `npm run measure:vol -w @airbag/keeper` reproduces every
   number from the [recorded prices](keeper/fixtures/sol-usd-devnet-2026-12-04.csv)
   ([`volatility.ts`](keeper/src/volatility.ts)).
+- **Backtested through October 2025, the month of Oct 10.** The pool's pricing and the
+  keeper's estimator and update policy, replayed minute by minute over 7,812 markets
+  (a 1-hour ladder every hour, a 1-day ladder every midnight), with minute highs and lows
+  deciding touches. 1-day markets expected 54.3 touches and saw 57; by distance, their
+  prices tracked the month's frequency (10% away: 4.4% priced, 3.2% touched; 15% away:
+  1.4% and 1.6%). 1-hour markets expected 1,308 and saw 1,192. What fails is timing:
+  realized volatility lags. The estimate read 58% at midnight on Oct 10, so the cover 10%
+  down cost 0.07 cents per dollar and paid at 20:56; by Oct 11 it sat at the 300% cap.
+  Selling Yes on every market at the quote still earned 17% of premiums on 1-hour markets
+  and 5% on 1-day ones, with Oct 10 the worst of six losing days. Prices are Coinbase's
+  public minute candles, standing in for Pyth, whose history now needs a key
+  ([`backtest.ts`](keeper/scripts/backtest.ts), `npm run backtest -w @airbag/keeper`).
 
 ## Evidence
 
@@ -272,7 +288,11 @@ other than SOL, and mainnet.
 - A wick shorter than the devnet account's refresh can be missed: the program sees only the
   prices Pyth posts, and a keyed Hermes path would post the exact touching update.
 - One volatility per asset, set by the keeper as the pool's risk authority inside the
-  admin's bounds. There is no term structure, so a 15-minute and a 7-day market share it.
+  admin's bounds. There is no term structure, so a 15-minute and a 7-day market share it;
+  the backtest shows the cost: 1-hour markets priced 10% more touches than happened.
+- Realized volatility looks backward. On a calm morning the far cover is cheapest just
+  when a crash is about to make it pay, as on Oct 10. The backing rule keeps every payout
+  funded; pricing that sees it coming is roadmap work.
 - The admin key holds the program's upgrade authority and can pause new buys. It cannot
   pause settlement or payouts.
 - Devnet and test USDC only.
@@ -284,10 +304,12 @@ other than SOL, and mainnet.
 **Built:** touch markets at any level and deadline from one pool; settlement by a verified
 Pyth price with an earliest-proof challenge; Protect from live Phoenix positions; LP
 deposits and withdrawals at net asset value; a keeper that proves, resolves, pays and sets
-volatility; the web app with receipts for every transaction.
+volatility; the web app with receipts for every transaction; a browser test of the buy and
+Protect paths; a backtest of October 2025.
 
 **Next:** the deployed app; Hermes updates posted by the keeper for sub-second touches; a
-Surfpool run against a cloned Pyth account; a replay of Oct 10, 2025 through the pool.
+Surfpool run against a cloned Pyth account; a volatility term structure and a tail floor,
+fitted on data outside October and scored by the same backtest.
 
 **Vision, not built:** cover for any venue's liquidation prices, more assets, a Phoenix trade
 and its cover in one transaction, and a volatility surface per deadline.
@@ -298,7 +320,8 @@ and its cover in one transaction, and a volatility surface per deadline.
 programs/airbag/      the Anchor program: pool, markets, positions, Pyth checks, settlement
 crates/airbag-math/   fixed-point pricing, shared by the program and the test vectors
 clients/airbag/       the Codama client, the math port, the Pyth reader, events, rules
-keeper/               proves touches, resolves expiries, pushes payouts, sets volatility
+keeper/               proves touches, resolves expiries, pushes payouts, sets volatility;
+                      the volatility measurements and the October 2025 backtest
 app/                  Next.js: Markets, market pages, Protect, Pool, Activity, receipts
 scripts/              devnet setup, a command-line trade, a receipt printer, codegen
 docs/                 the architecture: design, invariants and measurements
