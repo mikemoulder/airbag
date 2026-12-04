@@ -7,9 +7,9 @@
 import Link from 'next/link';
 
 import { MAIN_ACTION, MAIN_ACTION_HREF } from '@/components/site-header';
+import { PROOF_TX as STORY_PROOF_TX } from '@/lib/links';
 
 const STORY_MARKET = '7VSgDPajLGsoLhsrogGRWkvs29wEA6ATArB7HdsuvXgm';
-const STORY_PROOF_TX = '53iVS3jyoKKDAikiF6jqXyZHUELer4X7B5xLGanaZ4zsemATt2yc9r4EYz66tUo99CcGQUd5jYXRUePNcEtgV4n2';
 
 const MARKETS = [
   { q: 'SOL falls to $68.53', when: 'by 16:55', st: 'Yes paid $30.00', on: true, tone: 'paid' },

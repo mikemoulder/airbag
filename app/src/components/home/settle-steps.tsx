@@ -4,8 +4,7 @@
 
 import Link from 'next/link';
 
-// market 7VSg's TouchProven transaction on devnet: the receipt page explains it event by event
-const PROOF_TX = '53iVS3jyoKKDAikiF6jqXyZHUELer4X7B5xLGanaZ4zsemATt2yc9r4EYz66tUo99CcGQUd5jYXRUePNcEtgV4n2';
+import { PROOF_TX } from '@/lib/links';
 
 const CHECKS = [
   'Owned by Pyth’s receiver program',
