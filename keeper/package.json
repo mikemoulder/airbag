@@ -6,6 +6,7 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "test": "node --import tsx --test src/keeper.test.ts",
+    "measure:vol": "tsx scripts/measure-volatility.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {

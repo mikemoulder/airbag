@@ -4,10 +4,11 @@
 // Returns span at least five minutes; the prices in between are skipped. A published
 // price is the true price plus a little noise, and that noise adds the same amount to
 // every squared return however short the return is, so short returns read high. This
-// keeper's own log of SOL on devnet (677 prices, Dec 3 23:10 to Dec 4 05:10 UTC) shows
-// it: 91.2% annualized from 32 s returns, 88.4% from 128 s, 85.2% from 255 s and 82.3%
-// from 17 minutes. Fitting sigma^2 + 2 * noise^2 / dt to those gives 83.8% and a noise
-// of 0.027% per price, which adds 8 points at 32 s and under 1 at five minutes. Sampled
+// keeper's own log of SOL on devnet (677 prices, Dec 3 23:10 to Dec 4 05:10 UTC, in
+// fixtures/; `npm run measure:vol` prints all of this) shows it: 91.2% annualized from
+// 32 s returns, 88.4% from 128 s, 85.2% from 255 s and 82.3% from 17 minutes. Fitting
+// sigma^2 + 2 * noise^2 / dt to those gives 83.8% and a noise of 0.027% per price, which
+// adds 8 points at 32 s and under 1 at five minutes. Sampled
 // this way, the estimate does not depend on how often prices arrive (every 32 s from the
 // devnet account, several times a second from Hermes).
 //

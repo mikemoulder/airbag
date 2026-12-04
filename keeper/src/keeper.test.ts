@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { type Address, address } from '@solana/kit';
@@ -208,6 +209,27 @@ test('the estimate survives a restart through its saved state', () => {
   assert.equal(back.sigma(), v.sigma());
   assert.equal(RealizedVolatility.restore({ ...saved, weightedSecs: 0 }, 10_800), null);
   assert.equal(RealizedVolatility.restore({ ...saved, weightedSquares: Number.NaN }, 10_800), null);
+});
+
+test('on six hours of real devnet prices, a stale start fades within the hour', () => {
+  const prices = readFileSync(new URL('../fixtures/sol-usd-devnet-2026-12-04.csv', import.meta.url), 'utf8')
+    .split('\n')
+    .filter((line) => /^\d/.test(line))
+    .map((line) => line.split(',').map(Number));
+  // The per-update design this replaced: no minimum span, a one-hour half-life, and the
+  // start worth a whole window, which is what a plain EWMA amounts to.
+  const before = new RealizedVolatility(3_600, 1.452, { priorSecs: 3_600 / Math.LN2, minReturnSecs: 0, maxGapSecs: 300 });
+  const now = new RealizedVolatility(10_800, 1.452);
+  let hour: number[] = [];
+  for (const [time, price] of prices) {
+    before.observe(price, time);
+    now.observe(price, time);
+    if (hour.length === 0 && time - prices[0][0] >= 3_600) hour = [before.sigma(), now.sigma()];
+  }
+  const pct = (x: number) => Math.round(x * 1_000) / 10;
+  // The keeper ran the old design on these prices and logged 118.0% after an hour, 92.1% at the end.
+  assert.deepEqual([pct(hour[0]), pct(before.sigma())], [118.0, 92.1]);
+  assert.deepEqual([pct(hour[1]), pct(now.sigma())], [96.4, 80.1]);
 });
 
 test('volatility is sent only with enough samples, time and change, inside the bounds', () => {
