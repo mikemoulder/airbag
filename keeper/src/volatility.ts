@@ -8,9 +8,8 @@
 // fixtures/; `npm run measure:vol` prints all of this) shows it: 91.2% annualized from
 // 32 s returns, 88.4% from 128 s, 85.2% from 255 s and 82.3% from 17 minutes. Fitting
 // sigma^2 + 2 * noise^2 / dt to those gives 83.8% and a noise of 0.027% per price, which
-// adds 8 points at 32 s and under 1 at five minutes. Sampled
-// this way, the estimate does not depend on how often prices arrive (every 32 s from the
-// devnet account, several times a second from Hermes).
+// adds 8 points at 32 s and under 1 at five minutes. Sampled this way, the estimate also
+// stays the same however often prices arrive.
 //
 // The variance is time-weighted, sum(w * r^2) / sum(w * dt), every weight halving per
 // half-life of observed time. The starting value enters as a prior worth half an hour of

@@ -10,7 +10,8 @@ anyone else.
 Style:        one on-chain program, one keeper process, one web app. No database: state is on-chain
 Stack:        Anchor 1.2.2 (Rust), @solana/kit 8 with transaction v1, Next.js, Node 22
 Deploys:      3. Program on devnet, app on Vercel, keeper on an always-on server
-Deployed at:  not yet
+Deployed at:  program 6yupBUCD1Qx1R6gvJaRYsiobvtQbNYNL9FquMSqhXmtT on devnet; keeper on our
+              build server; app not yet
 ```
 
 Three deploys instead of one, for two reasons. Settlement has to be verifiable by people
@@ -32,24 +33,24 @@ which no serverless function can.
 
 **What the spikes changed.** Settlement accepts any verified Pyth price account instead
 of one source. Pyth's own devnet account makes the whole product work without a key, with
-touches resolved at its roughly 30 s refresh. With a Hermes key, the keeper posts the
-exact sub-second update that touched the level, and it passes the same check. One
-verifier, two sources, and the keyless one is the fallback.
+touches resolved at its roughly 30 s refresh. A keeper with a Hermes key could post the
+exact sub-second update that touched the level, and it would pass the same check; that
+path is designed for but not built (cut list, item 4).
 
 ## Demo path
 
 | # | User action | UI shows | Program or keeper does | Persists |
 |---|---|---|---|---|
-| 1 | Opens Markets | SOL ladder: Yes and No prices for levels around spot, three deadlines | Quotes computed in the browser with the program's formula | nothing |
+| 1 | Opens Markets | SOL ladder: Yes and No prices for levels around spot, six deadlines from 15 minutes to 7 days | Quotes computed in the browser with the program's formula, bit for bit | nothing |
 | 2 | Types any price, buys Yes or No | Quote, max cost, wallet prompt, tx hash, filled | `user_create_market` (first buyer only), then `user_buy`: fresh Pyth price, on-chain quote, backing check | Market, Position, Pool totals |
 | 3 | Connects a wallet, opens Protect | Phoenix positions with liquidation prices | `/api/protect/[wallet]`: positions over REST, liquidation prices from Hawkeye | nothing |
-| 4 | Clicks Protect | "Pays $X if SOL touches $L by tomorrow" | Same as row 2: Yes at the liquidation price, 1-day cover | same as row 2 |
+| 4 | Clicks Protect | "Pays $X if SOL touches $L by tomorrow" | Same as row 2: Yes at the liquidation price, 1, 3 or 7 day cover | same as row 2 |
 | 5 | **Watches a live touch** | The market flips to YES, a 30 s challenge countdown, the payout lands, the receipt shows the proof | Keeper sees a price at or past the level and sends `public_settle_touch`, which verifies the Pyth account. After the challenge window it pushes every payout with `public_claim` | Resolved market with its proof, USDC to holders |
 | 6 | Opens Pool | Backing, money locked per level, crash test | Reads Pool and Markets | nothing |
 | 7 | Opens a receipt | Feed, price, confidence, publish time, verification level, tx | Program events | nothing |
 
-**Aha step: 5.** It gets three safety nets. A "Settle now" button lets anyone prove the
-touch from the browser if the keeper is down. A market 0.1% from spot with a 10-minute
+**Aha step: 5.** It gets three safety nets. A "Prove the touch now" button lets anyone
+prove the touch from the browser if the keeper is down. A market 0.1% from spot with a 10-minute
 deadline makes a touch on camera very likely. And a real settlement from earlier, with its
 explorer link, is ready to cut to.
 
@@ -63,12 +64,12 @@ explorer link, is ready to cut to.
                └───────────────┬───────────────┘                │ (mainnet, read-only)    │
                                │ create, buy, claim, settle now └─────────────────────────┘
                ┌───────────────▼───────────────┐  uses  ┌──────────────────────┐
-               │ programs/airbag   (devnet)    │◄───────┤ crates/airbag-math   │◄── scripts/backtest
+               │ programs/airbag   (devnet)    │◄───────┤ crates/airbag-math   │
                └───────────────▲───────────────┘        └──────────────────────┘
-                               │ settle touch, settle no, payouts
+                               │ settle touch, settle no, payouts, volatility
                ┌───────────────┴───────────────┐  reads ┌──────────────────────────────┐
-               │ keeper/   Node                │◄───────┤ Pyth: devnet price account,  │
-               └───────────────────────────────┘        │ Hermes stream (with a key)   │
+               │ keeper/   Node                │◄───────┤ Pyth SOL/USD price account   │
+               └───────────────────────────────┘        │ on devnet (Wormhole-verified)│
                                                         └──────────────────────────────┘
 ```
 
@@ -150,8 +151,8 @@ randomized run over 4 seeds (183 markets, 360 buys, 53 touches, 130 expiries, 24
 checks the invariants after every step, prices every buy bit-identically to airbag-math,
 and matches every payout to a shadow model.
 
-Pricing lives in `crates/airbag-math`: no_std, fixed point, shared by the program, the
-backtest and the test vectors that keep the browser's quotes identical.
+Pricing lives in `crates/airbag-math`: no_std, fixed point, shared by the program and
+the test vectors that keep the browser's quotes identical.
 
 ```text
 P(touch) for level H, spot S, volatility σ, time T (GBM, zero drift, reflection principle):
@@ -171,11 +172,10 @@ with σ, T and nearness to spot.
 
 ## Keeper
 
-Watches the devnet Pyth account through a subscription, and the Hermes stream when
-`PYTH_API_KEY` is set. It keeps open markets in memory from `getProgramAccounts`. On a
-touch it sends `public_settle_touch`, posting the Hermes update first when that was the
-source, and if someone else proved a later touch than the first one it saw, it replaces
-that proof inside the challenge window. It resolves expired markets as No, pushes payouts
+Watches the devnet Pyth account through a subscription, with a polling backup when the
+subscription goes quiet. It keeps open markets in memory from `getProgramAccounts`. On a
+touch it sends `public_settle_touch`, and if someone else proved a later touch than the
+first one it saw, it replaces that proof inside the challenge window. It resolves expired markets as No, pushes payouts
 and sets volatility from five-minute returns of the prices it watches
 ([keeper/src/volatility.ts](../keeper/src/volatility.ts)). Its devnet key can do nothing
 a stranger could not, except set volatility inside the admin's bounds.
@@ -185,17 +185,16 @@ a stranger could not, except set volatility inside the admin's bounds.
 Next.js App Router with a Kit 8 plugin client, `walletSigner` and `@solana/react`.
 Transactions are v1, with a v0 fallback for wallets that cannot sign v1. Codama generates
 the program client from the Anchor IDL into `clients/airbag`. Pages: Markets (home),
-market detail, Protect, Pool, Activity. The only route handler, `/api/protect/[wallet]`,
+market detail, Protect, Pool, Activity and a receipt for any transaction. The only route handler, `/api/protect/[wallet]`,
 keeps the Phoenix and mainnet RPC calls behind one seam.
 
 ## Seams and fixtures
 
 | Dependency | Used for | Fixture | If it dies |
 |---|---|---|---|
-| Pyth devnet price account | quotes, keyless touches | recorded account snapshots | buys pause on staleness; keeper uses Hermes |
-| Hermes (with a key) | sub-second touches | recorded stream for keeper tests | keeper falls back to the devnet account |
-| Phoenix REST + Hawkeye | Protect | recorded responses for two public wallets | fixture, with a "demo data" badge |
-| Devnet RPC | everything on-chain | seed data for the UI before deploy | a second RPC provider |
+| Pyth devnet price account | quotes, touches | a recorded account for the parser tests | buys refuse a price over 60 s old; nothing settles until it refreshes |
+| Phoenix REST + Hawkeye | Protect | recorded responses for two public wallets | the recorded view, labelled as recorded |
+| Devnet RPC | everything on-chain | none | a second RPC provider |
 
 The on-chain step of the demo runs live on purpose, because the claim is that settlement
 is real. Its fallback is an earlier real settlement, never a fixture.
@@ -206,28 +205,15 @@ is real. Its fallback is an earlier real settlement, never a fixture.
 User funds:   only the program moves them. Users sign with their own wallets
 Keeper key:   devnet, outside the repo. Permissionless calls plus volatility within bounds
 Admin key:    devnet, outside the repo. Pause and params within hard limits. Holds upgrade authority
-Secrets:      PYTH_API_KEY lives in the keeper's environment only. Nothing secret is NEXT_PUBLIC_*
+Secrets:      none in the app or the keeper; keypairs live outside the repo. Nothing secret is NEXT_PUBLIC_*
 Network:      devnet with test USDC. Phoenix is read on mainnet, read-only
-```
-
-## Build order
-
-```text
-Thu Dec 3   spikes, toolchain, this brief, math crate, the whole program and its tests   done
-Fri Dec 4   devnet deploy; keeper (touch, challenge, expire, push payouts); Codama client;
-            app shell deployed and reading the chain
-Sat Dec 5   Markets and market detail with buy; Surfpool run with a cloned Pyth account
-Sun Dec 6   Protect, Pool, Activity, receipts; the full demo path on the deployed URL
-Mon Dec 7   Oct 10 2025 backtest, states and errors, fixtures, rehearsal; one-tx Phoenix test (stretch)
-Tue Dec 8   feature freeze 19:00 UTC, record, submit before 21:00 UTC (22:00 in Nigeria)
 ```
 
 ## Risks
 
 | Risk | Detected by | Fallback |
 |---|---|---|
-| The Hermes trial ends during judging (until Dec 15) | keeper logs a 401 | the keyless devnet account, already the baseline |
-| Pyth stops refreshing the devnet account | price age shown in the UI | buys pause on staleness; the keeper posts updates with a key |
+| Pyth stops refreshing the devnet account | price age shown in the UI | buys pause on staleness; a keyed Hermes path (not built) would post updates itself |
 | No devnet SOL | airdrops already fail from the build server | faucet.solana.com, early, for both keys |
 | A wallet cannot sign v1 | `supportedTransactionVersions` | v0 client |
 | Phoenix API or Hawkeye down, or rate-limited | seam timeout or 429 | recorded fixture |
@@ -237,15 +223,15 @@ Tue Dec 8   feature freeze 19:00 UTC, record, submit before 21:00 UTC (22:00 in 
 
 ## Cut list
 
-In this order, decided now so it is not argued later:
+Decided on day one, in this order, so it was not argued later. Where each item stands:
 
 ```text
-1. Mainnet deployment
-2. One-transaction Phoenix trade + cover (keep the Surfpool test for the video)
-3. On-chain volatility (keep the keeper-set value)
-4. Hermes sub-second touches (keep the keyless devnet account)
-5. Busy-level pricing (keep the flat margin)
-6. Keeper payout pushes (holders can still claim themselves)
+1. Mainnet deployment                          cut: devnet only
+2. One-transaction Phoenix trade + cover       not built
+3. On-chain volatility                         cut: the keeper sets it, inside the admin's bounds
+4. Hermes sub-second touches                   not built: touches use the devnet account
+5. Busy-level pricing                          built
+6. Keeper payout pushes                        built
 ```
 
 Never cut: Yes/No markets, verified Pyth settlement, Protect from real Phoenix positions,
