@@ -1,12 +1,14 @@
 // Drives the web app's buy path in a real browser on devnet, the way a trader does it:
 // connect a Wallet Standard wallet, take test USDC from the faucet, pick a quote on the
-// board and buy it, then open the receipt. The wallet is a test wallet registered in the
+// board (or, with --page protect, the cover for a public Phoenix trader's position) and
+// buy it, then open the receipt. The wallet is a test wallet registered in the
 // page through the Wallet Standard protocol. It signs with solana:signTransaction only and
 // declares legacy and v0 support, as most wallets do today, so the app takes its v0 path.
 // The app itself is untouched: it discovers, plans, sends and confirms exactly as it does
 // for Phantom, Solflare or Backpack.
 //
 //   npm run e2e:browser -- [--base http://localhost:3000] [--deadline 7d] [--side yes|no]
+//   npm run e2e:browser -- --page protect
 //
 // Needs the app running (npm run app) and Chrome (CHROME_PATH, or a standard install).
 // The test key (BROWSER_TEST_KEYPAIR_PATH, default ~/.config/solana/airbag-browser-test.json)
@@ -33,6 +35,7 @@ const flag = (name: string, fallback: string) => {
 const BASE = flag('base', 'http://localhost:3000').replace(/\/$/, '');
 const DEADLINE = flag('deadline', '7d');
 const SIDE = flag('side', 'yes') === 'no' ? 'No' : 'Yes';
+const PROTECT = flag('page', 'markets') === 'protect';
 const RPC = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
 const KEY_PATH = home(process.env.BROWSER_TEST_KEYPAIR_PATH || '~/.config/solana/airbag-browser-test.json');
 const WALLET_NAME = 'Airbag Browser Test';
@@ -220,7 +223,8 @@ const profile = mkdtempSync(path.join(tmpdir(), 'airbag-browser-'));
 const chrome = spawn(
   findChrome(),
   ['--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check',
-    '--disable-extensions', '--window-size=1440,900', 'about:blank'],
+    '--disable-extensions', '--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1440,900',
+    'about:blank'],
   { stdio: 'ignore' },
 );
 const problems: string[] = [];
@@ -252,9 +256,9 @@ try {
   await cdp('Page.addScriptToEvaluateOnNewDocument', {
     source: walletScript(Buffer.concat([PKCS8_ED25519_PREFIX, seed]), publicKey, address),
   });
-  await cdp('Page.navigate', { url: `${BASE}/` });
+  await cdp('Page.navigate', { url: `${BASE}${PROTECT ? '/protect' : '/'}` });
   await waitFor('the page', `document.querySelector('.wallet__button') !== null`, 60_000);
-  log('Markets loaded');
+  log(`${PROTECT ? 'Protect' : 'Markets'} loaded`);
 
   await click('the wallet button', `document.querySelector('.wallet__button')`);
   await click(
@@ -289,24 +293,36 @@ try {
   }
   await click('the wallet button', `document.querySelector('.wallet__button')`);
 
-  await click(
-    `the ${DEADLINE} deadline`,
-    `[...document.querySelectorAll('[aria-label="Deadline"] button')].find((b) => b.textContent.trim() === ${JSON.stringify(DEADLINE)})`,
-  );
-  // A quote between 20 and 60 cents, closest to 35: a real bet, neither a sure thing nor a lottery ticket.
-  const quote = await waitFor<string>(
-    `a ${SIDE} quote`,
-    `(() => {
-      const cents = (b) => Number((b.getAttribute('aria-label').match(/([0-9.]+)¢$/) || [])[1]);
-      const all = [...document.querySelectorAll('.ladder__row button[aria-label^="Buy ${SIDE}:"]')]
-        .filter((b) => !b.disabled && cents(b) >= 20 && cents(b) <= 60)
-        .sort((a, b) => Math.abs(cents(a) - 35) - Math.abs(cents(b) - 35));
-      if (!all[0]) return null;
-      all[0].click();
-      return all[0].getAttribute('aria-label');
-    })()`,
-  );
-  log(`picked "${quote}" (${DEADLINE})`);
+  if (PROTECT) {
+    // The first public sample trader: Protect reads its positions from Phoenix and its
+    // liquidation price from Hawkeye, then offers the cover at that level.
+    await click('a public Phoenix trader', `document.querySelector('.chip-btn.mono')`);
+    const cover = await waitFor<string>(
+      'the cover ticket',
+      `[...document.querySelectorAll('.ticket__title')].map((t) => t.textContent.trim()).find((t) => /^Pays \\$[0-9]/.test(t)) ?? null`,
+      60_000,
+    );
+    log(`cover offered: "${cover}"`);
+  } else {
+    await click(
+      `the ${DEADLINE} deadline`,
+      `[...document.querySelectorAll('[aria-label="Deadline"] button')].find((b) => b.textContent.trim() === ${JSON.stringify(DEADLINE)})`,
+    );
+    // A quote between 20 and 60 cents, closest to 35: a real bet, neither a sure thing nor a lottery ticket.
+    const quote = await waitFor<string>(
+      `a ${SIDE} quote`,
+      `(() => {
+        const cents = (b) => Number((b.getAttribute('aria-label').match(/([0-9.]+)¢$/) || [])[1]);
+        const all = [...document.querySelectorAll('.ladder__row button[aria-label^="Buy ${SIDE}:"]')]
+          .filter((b) => !b.disabled && cents(b) >= 20 && cents(b) <= 60)
+          .sort((a, b) => Math.abs(cents(a) - 35) - Math.abs(cents(b) - 35));
+        if (!all[0]) return null;
+        all[0].click();
+        return all[0].getAttribute('aria-label');
+      })()`,
+    );
+    log(`picked "${quote}" (${DEADLINE})`);
+  }
 
   const buyLabel = await waitFor<string>(
     'a ready buy button',
@@ -344,6 +360,8 @@ try {
 } catch (error) {
   exitCode = 1;
   console.error(`FAILED: ${error instanceof Error ? error.message : String(error)}`);
+  const text = await evaluate<string>(`document.querySelector('main')?.innerText ?? ''`).catch(() => '');
+  if (text) console.error(`the page said:\n${text.replace(/\n{2,}/g, '\n').slice(0, 1_500)}`);
   try {
     const shot = await cdp('Page.captureScreenshot', { format: 'png' });
     const file = path.join(tmpdir(), 'airbag-browser-failure.png');

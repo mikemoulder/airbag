@@ -196,6 +196,7 @@ Real transactions on devnet, Dec 3 and 4, 2026 (explorer links):
 | Market FBJ3 resolved No (SOL never fell to $66.54) | [5nFFPrPT…](https://explorer.solana.com/tx/5nFFPrPTYa8bTYsFnnQxNwYenhtppGoM5jbuJzVsUvqgPFavaTgUMu1i3Z1DpovcDhu2HJi6WfrKCjYoK98Sm6iv?cluster=devnet) | 12 s after deadline plus grace, 15,133 CU |
 | $40 paid to its No holder | [4UZ5kuJN…](https://explorer.solana.com/tx/4UZ5kuJNjyX4fi4msUsLGcfJswCeDNDvsBCFbCtHBn7VduRwERoJMEMsd99ApgwmsxUYDxhH8HxUPWHGonBchZom?cluster=devnet) | 3 s later |
 | Bought from the browser: the app's buy flow, signed as v0 by a Wallet Standard wallet, opening market 7EGN in the same transaction | [yY3iJ4uy…](https://explorer.solana.com/tx/yY3iJ4uyuyatz9UVbq6M6nMu3yncF1PnWgKy1QxT4w6oDSvN1nrNMqBFWczivq2s67m53GHDKaHnCNKkjrffnfa?cluster=devnet) | Dec 4, confirmed 0.8 s after the click, 92,449 CU |
+| Protect from the browser: cover for public Phoenix trader ExBB…'s short at its Hawkeye liquidation price, $154.97 | [3QbCyAu2…](https://explorer.solana.com/tx/3QbCyAu21AkWrwzpj8MRpG9EFUQgXuyCn17J8EGUan7Vr65wXrpgGdxvLQk43MgTEvZvmVFQfuDWy1V3gG5V82QH?cluster=devnet) | Dec 4, $830 of cover for $0.42, confirmed 2.3 s after the click |
 
 Times are block times, to the second, as the explorer shows them. Each proof carries the
 Pyth publish time it used in its event, and `npm run receipt -- <signature>` prints both.
@@ -209,7 +210,7 @@ Tests, all passing on Dec 4:
 | TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk | 28 | `npm test -w @airbag/client` |
 | Keeper: duty planning, volatility, a replay of real prices | 13 | `npm test -w @airbag/keeper` |
 | App: Protect's cover rules | 6 | `npm test -w @airbag/app` |
-| Browser on devnet: connect a wallet, take test USDC, buy from the board, open the receipt | end to end | `npm run e2e:browser` |
+| Browser on devnet: connect a wallet, take test USDC, buy from the board or Protect, open the receipt | end to end | `npm run e2e:browser [-- --page protect]` |
 
 ## Quick start
 
