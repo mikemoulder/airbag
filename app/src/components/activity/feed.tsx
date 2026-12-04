@@ -20,8 +20,7 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 export function ActivityFeed({ limit = 40, only, market }: { limit?: number; only?: string[]; market?: string }) {
-  const { data: all, error, isLoading } = useActivity(market);
-  const items = all?.slice(0, limit);
+  const { data: items, error, isLoading } = useActivity(market);
   const { data: board } = useBoard();
   const now = useNowSeconds();
 
@@ -41,8 +40,9 @@ export function ActivityFeed({ limit = 40, only, market }: { limit?: number; onl
   }
   const rows = items
     .map((it) => ({ it, d: describe(it.event, markets, keeper, it.blockTime) }))
-    .filter((r) => !only || only.includes(r.d.kind));
-  if (rows.length === 0) return <p className="t-body muted">Nothing yet.</p>;
+    .filter((r) => !only || only.includes(r.d.kind))
+    .slice(0, limit);
+  if (rows.length === 0) return <p className="t-body muted feed__none">Nothing of this kind in the program&rsquo;s recent transactions.</p>;
 
   return (
     <ol className="feed">
