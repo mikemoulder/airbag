@@ -112,16 +112,18 @@ export function Protect() {
             onChange={(e) => setTyped(e.target.value)}
             spellCheck={false}
             autoComplete="off"
+            aria-describedby="p-wallet-status"
+            aria-invalid={typedError ? true : undefined}
           />
           <button type="submit" className="btn btn--secondary">
             Find positions
           </button>
+          <p id="p-wallet-status" role="status" className="lookup-bar__status ticket__problem">
+            {typedError}
+          </p>
         </form>
 
         <div className="protect-app__body">
-          <div role="status" aria-live="polite" className="protect-app__status">
-            {typedError && <p className="ticket__problem">{typedError}</p>}
-          </div>
           <p className="protect-app__hint">
             {sample
               ? `Showing a public Phoenix trader, ${short(wallet!)}. Positions are public: look up any wallet${mine ? '' : ', or connect yours'}.`

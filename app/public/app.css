@@ -290,7 +290,7 @@ main > section.app-page { --h: 1; }
 @media (max-width: 1279px) { main > section.app-page > .wrap > .app.fill { flex: 1 0 auto; } }
 .app-page .app__pane > .ticket + .ticket { border-top: 1px solid var(--u-line); }
 .app-page .ticket__head .ui-meta { white-space: normal; }
-.lookup-bar { justify-content: flex-start; }
+.lookup-bar { justify-content: flex-start; flex-wrap: wrap; }
 .lookup-bar input {
   flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--u-line-2, var(--line)); border-radius: 8px;
   background: var(--u-bg, var(--bg)); color: var(--ink); font: 400 13px/1 var(--font-mono);
@@ -298,7 +298,8 @@ main > section.app-page { --h: 1; }
 .lookup-bar input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .lookup-bar .btn { flex: none; }
 .lookup-bar__label { flex: none; font-size: 13px; font-weight: 500; color: var(--u-muted, var(--muted)); }
-.protect-app__status:empty { display: none; }
+.lookup-bar__status { flex: none; width: 100%; margin: 0; }
+.lookup-bar__status:empty { display: none; }
 .protect-app__samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chip-btn {
   min-height: 32px; padding: 0 12px; border: 1px solid var(--u-line-2, var(--u-line)); border-radius: 999px; background: var(--u-bg);
