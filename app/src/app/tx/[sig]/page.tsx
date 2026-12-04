@@ -81,10 +81,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ sig: s
       <section className="section app-page" id="receipt" aria-labelledby="receipt-h">
         <div className="wrap">
           <div className="grid">
-            <h1 id="receipt-h" className="span-6 page-title receipt__title">
+            <h1 id="receipt-h" className="span-5 page-title receipt__title">
               {headline}
             </h1>
-            <div className="span-5 start-8 chapter-text">
+            <div className="span-6 start-7 chapter-text">
               <p className="t-lead muted">
                 One Solana devnet transaction, decoded from the Airbag program&rsquo;s own events. Nothing here comes from a database:
                 it is read from the chain.
@@ -270,10 +270,10 @@ function Shell({ title, lead }: { title: string; lead: string }) {
       <section className="section app-page" id="receipt" aria-labelledby="receipt-h">
         <div className="wrap">
           <div className="grid">
-            <h1 id="receipt-h" className="span-6 page-title receipt__title">
+            <h1 id="receipt-h" className="span-5 page-title receipt__title">
               {title}
             </h1>
-            <div className="span-5 start-8 chapter-text">
+            <div className="span-6 start-7 chapter-text">
               <p className="t-lead muted">{lead}</p>
               <Link className="link" href="/activity">
                 See recent activity
