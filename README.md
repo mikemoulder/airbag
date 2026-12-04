@@ -1,24 +1,307 @@
 # Airbag
 
-Prediction markets on price levels, settled in seconds, with one-click liquidation
-protection for perp traders. Built on Solana.
+**Markets on whether SOL touches a price before a deadline, settled on Solana by a
+verified Pyth price seconds after the touch, and one-click cover that pays a Phoenix
+perp trader when SOL reaches their liquidation price.**
 
-- **Touch markets:** "Will SOL touch $135 before Friday 14:00 UTC?" Any price, any
-  deadline, Yes or No. One shared USDC pool makes every market.
-- **Settlement nobody can dispute:** a signed Pyth price inside the window proves the
-  touch, and the program pays out on the spot.
-- **Airbag Protect:** reads your Phoenix perp position and buys Yes at its liquidation
-  price in one click, so a wick that liquidates you pays your margin back.
+[Program on devnet](https://explorer.solana.com/address/6yupBUCD1Qx1R6gvJaRYsiobvtQbNYNL9FquMSqhXmtT?cluster=devnet) ·
+[A touch proven on chain](https://explorer.solana.com/tx/53iVS3jyoKKDAikiF6jqXyZHUELer4X7B5xLGanaZ4zsemATt2yc9r4EYz66tUo99CcGQUd5jYXRUePNcEtgV4n2?cluster=devnet) ·
+[Its payout, 36 s later](https://explorer.solana.com/tx/25XfT4B23btHqMdkKM4vUhaDoCtCvaYgfiaP5ST2vQFwqtC693C7jhtCRdXrryfEUSQxe2HwG77AyF2RCdpqioZ1?cluster=devnet) ·
+[Architecture](docs/architecture.md)
 
-Entry for the Solana Foundation's Perps and Prediction Markets hackathon (Dec 2026).
+![The Markets board: SOL touch levels priced live from Pyth, from 15 minutes to 7 days](assets/screenshots/markets.png)
+
+Built for the Solana Foundation's
+[Perps and Prediction Markets](https://hackathons.solana.com/hackathons/perps-and-prediction-markets)
+hackathon (December 2026), on Pyth price feeds and Phoenix perpetuals. The first commit
+is from Dec 3, 2026.
+
+---
+
+## The problem
+
+A trader holds a 10x SOL long on Phoenix. SOL dips through their liquidation price for a
+few minutes, then recovers. The position is gone, and the recovery does not bring it
+back.
+
+Liquidation depends on the path the price takes, not on where it ends: one print through
+the level closes the position. A hedge that settles on the price at expiry misses exactly
+the case that hurts. Prediction markets that ask about prices list a few fixed levels,
+each its own thin market, so the level a trader needs is rarely on offer, and they
+resolve hours or days later.
+
+## What we built
+
+A **touch market** asks "Will SOL touch $X before T?" for any level on the $0.01 grid and
+any deadline from 5 minutes to 7 days. Each Yes share pays $1 if a verified Pyth price at
+or past the level is published before the deadline; otherwise each No share pays $1. One
+USDC pool sells both sides of every market, and the first buyer creates the market in the
+same transaction as their buy.
+
+- **Markets** (the home page): a SOL ladder priced live from Pyth, with six deadlines from
+  15 minutes to 7 days. Every quote is the program's own math, bit for bit, so the number
+  on screen is what the buy costs.
+- **Protect**: enter any Phoenix wallet or connect yours. Airbag reads its open SOL perp
+  positions, asks Phoenix's own risk engine for each position's liquidation price, and
+  offers Yes at that level for 1, 3 or 7 days. The payout starts at what the position
+  would lose on the way to liquidation, up to what the pool takes on one market, and the
+  trader can change it.
+- **A page for every market**, from open to paid: the live price against the level, the
+  proof when it lands, the 30 s challenge window, the payout. Anyone can prove a touch or
+  resolve a market as No from the browser if the keeper is down.
+- **Pool**: deposit test USDC for LP shares at net asset value, and a crash test of what
+  the pool would pay if SOL moved anywhere from -50% to +50% and stayed.
+- **Activity and receipts**: every Airbag transaction decoded from the program's own
+  events, with the measured time from Pyth's publish time to each proof landing.
+
+![Protect: a public Phoenix trader's SOL position, its Hawkeye liquidation price and the cover for it](assets/screenshots/protect.png)
+
+## Integrations
+
+| Technology | Role in the system | Where |
+|---|---|---|
+| Pyth price feeds (`PriceUpdateV2` on Solana) | The settlement oracle. Every buy and every touch proof reads a Wormhole-verified price account that the program parses and checks itself | [`programs/airbag/src/pyth.rs`](programs/airbag/src/pyth.rs) |
+| Phoenix perps: public REST API and Hawkeye through [`@ellipsis-labs/rise`](https://www.npmjs.com/package/@ellipsis-labs/rise) | Protect's input: a wallet's real positions and Phoenix's own liquidation price for each | [`app/src/lib/phoenix.ts`](app/src/lib/phoenix.ts) |
+| Solana transaction v1 (SIMD-0385) with `@solana/kit` 8 | Every transaction the app, the keeper and the scripts send. Wallets that cannot sign v1 get a v0 transaction | [`app/src/hooks/use-send.ts`](app/src/hooks/use-send.ts) |
+| Anchor 1.2.2 and Codama | The program, and the TypeScript client generated from its IDL | [`programs/airbag`](programs/airbag), [`clients/airbag`](clients/airbag) |
+| LiteSVM 0.18.3 | Runs the exact SBPF v3 binary we deploy, in 29 program tests | [`programs/airbag/tests/program`](programs/airbag/tests/program) |
+
+### Pyth
+
+Pyth's receiver program posts price updates on Solana as `PriceUpdateV2` accounts, each
+carrying its Wormhole verification level, feed id, price, confidence and publish time.
+The Airbag program reads that account itself and accepts a price only when every check
+passes: owned by Pyth's receiver program, the `PriceUpdateV2` discriminator, `Full`
+verification (a partially verified update is refused), the market's feed id and exponent, a
+positive price, a confidence within 1% of the price, and a publish time inside
+`[opened_at, deadline]` for a touch, or within 60 s of now for a buy. Without that, a touch
+market needs a trusted resolver or a dispute period measured in hours. With it, anyone,
+including a stranger's bot, can prove a touch with an account the program verifies, and
+the market resolves in the same transaction.
+
+**A note on the Rust SDK.** `pyth-solana-receiver-sdk` 2.0.0 pulls `solana-program` 6.0
+through `pythnet-sdk` 3.0, while Anchor 1.2 builds on the 3.x line, so adding it duplicates
+ten `solana-*` crates. We parse the 134-byte account by hand instead, with the layout pinned
+by a recorded devnet account in the tests
+([`tests/fixtures/pyth-sol-usd-devnet.bin`](programs/airbag/tests/fixtures/pyth-sol-usd-devnet.bin)).
+Hermes has required an API key since Pyth's Aug 26, 2026 upgrade, so the keyless source is
+Pyth's own SOL/USD account on devnet, refreshed about every 32 s. The program accepts any
+verified account, so an update posted from Hermes would pass the same checks.
+
+**The earliest touch wins.** Any verified price inside the window proves a touch, so a
+prover could present a *later* touch to let Yes bought after the first one pay. The proof's
+publish time therefore becomes the touch time, Yes bought less than 5 s before it (or
+after) is refunded at cost, and payouts wait out a 30 s challenge window in which anyone
+can replace the proof with an earlier verified touch ([`settle.rs`](programs/airbag/src/instructions/settle.rs)).
+
+### Phoenix
+
+Phoenix publishes open positions through a public REST API and exposes Hawkeye, the margin
+simulation behind its own liquidations, through the Rise SDK. Protect reads a wallet's open
+SOL positions over REST, then asks Hawkeye, simulated against mainnet, for each position's
+liquidation price, cross-margin included (120 to 490 ms and 45,600 to 56,800 CU per
+position, measured Dec 3). The level therefore comes from Phoenix's own margin math rather
+than an estimate of ours, and the cover pays at or before the price at which Phoenix would
+liquidate. Everything Phoenix returns is parsed field by field as untrusted input. Hawkeye
+answers in ticks; Airbag converts them to Pyth units exactly, in integers, and rounds the
+level toward the current price so the touch never comes later than the liquidation
+([`app/src/lib/cover.ts`](app/src/lib/cover.ts)).
+
+**A note on the Rise SDK.** `createPhoenixClient` falls back to `SOLANA_RPC_URL` when it is
+given no RPC URL. In a project whose `SOLANA_RPC_URL` is devnet, Hawkeye then simulates
+against devnet, where Phoenix's accounts do not exist. `phoenix.ts` always passes
+`PHOENIX_RPC_URL`, or public mainnet.
 
 ## How it works
 
-[Architecture](docs/architecture.md): the program, the keeper and the web app, how a touch
-is proven from a signed Pyth price, the pool's backing rule, and what the day-one spikes
-found.
+```text
+                 Trader or LP wallet (any Wallet Standard wallet)
+                               │ signs transaction v1 (v0 if the wallet has no v1)
+               ┌───────────────▼───────────────┐  /api/protect  ┌─────────────────────────┐
+               │ app/   Next.js                ├───────────────►│ Phoenix REST + Hawkeye  │
+               └───────────────┬───────────────┘                │ (mainnet, read-only)    │
+                               │ create, buy, claim, prove now  └─────────────────────────┘
+               ┌───────────────▼───────────────┐  uses  ┌──────────────────────┐
+               │ programs/airbag   (devnet)    │◄───────┤ crates/airbag-math   │
+               └───────────────▲───────────────┘        └──────────────────────┘
+                               │ prove touch, resolve No, push payouts, volatility
+               ┌───────────────┴───────────────┐  reads ┌──────────────────────────────┐
+               │ keeper/   Node                │◄───────┤ Pyth SOL/USD price account   │
+               └───────────────────────────────┘        │ on devnet (Wormhole-verified)│
+                                                        └──────────────────────────────┘
+```
 
-## Status
+From a buy to a payout, with times measured on devnet on Dec 3:
 
-In development. `design/` holds the product explainer and interface mockups made at the
-start of the event.
+1. **Buy.** The buyer signs `user_buy`, preceded by `user_create_market` when the market
+   is new and by `user_open_position` on their first buy in it. The program reads a Pyth price no older than
+   60 s, refuses the buy if the level is already touched, prices it on chain with
+   `airbag-math`, and refuses it if the pool could no longer pay every outcome.
+2. **Touch.** The keeper watches the Pyth account. When a verified price at or past an open
+   market's level is published, it sends `public_settle_touch`. Both proofs landed 3 to 4 s
+   after Pyth's publish time, by the chain's block times, at 16,937 CU. About a second of
+   that is the keeper's own transaction; the rest is the update reaching devnet and the
+   keeper.
+3. **Challenge.** The market is now resolved Yes at that price's publish time. For 30 s,
+   anyone may replace the proof with an earlier verified touch.
+4. **Payout.** Once the window closes, the keeper pushes `public_claim` for every position:
+   $1 per winning Yes share, straight to the holder's wallet, 34 to 36 s after the proof.
+   The prover earns a $0.10 tip out of the market's premiums.
+5. **No touch.** After the deadline and 120 s of grace, anyone may call `public_settle_no`,
+   and No holders are paid the same way.
+
+![Market 7VSg's page: the Pyth price that proved the touch, the proof 3 s after it was published, and every event from open to paid](assets/screenshots/market-proof.png)
+
+## Technical highlights
+
+- **Touch probability, in fixed point, on chain.** [`crates/airbag-math`](crates/airbag-math)
+  is `no_std` fixed point: ln, exp, sqrt, the normal CDF, and the probability of touching a
+  level under geometric Brownian motion (the reflection principle). Against `f64` over
+  100,000 random cases its worst error is 1.42e-9 of a dollar per share. The TypeScript port
+  in `clients/airbag` matches 500 golden vectors from the crate bit for bit, so the browser
+  quotes exactly what the chain charges.
+- **Fully backed, enforced.** For each open market the pool reserves the larger of its Yes
+  and No shares, plus winnings owed on resolved markets. After every instruction that moves
+  money, the vault must hold at least that much, so every outcome of every market stays
+  payable, even a crash through every level. A randomized run over 4 seeds (183 markets,
+  360 buys, 53 touches, 130 expiries, 249 claims) checks this after every step, prices
+  every buy bit-identically to `airbag-math`, matches every payout to a shadow model, and
+  requires each of its 61 refused buys to fail for an expected reason: a cap, a full
+  position, or Yes above 99 cents
+  ([`invariants.rs`](programs/airbag/tests/program/invariants.rs)).
+- **LP shares that do not book premiums as profit.** Net asset value counts each market's
+  open shares at the model's probability, re-marked whenever the market trades, so a
+  premium becomes profit only as its risk passes. Shares are minted at that value with an ERC-4626 style offset against the
+  first-depositor donation attack.
+- **Volatility the keeper measures.** The keeper sets the pool's one volatility per asset
+  from five-minute log returns with a three-hour half-life. On six hours of SOL it logged
+  from Pyth, returns between consecutive updates read 91.2% annualized and 17-minute
+  returns 82.3%: a fit of price noise against return length puts the noise at 0.027% per
+  price, worth 8 points at 32 s and under 1 at five minutes. The starting value counts as
+  half an hour of returns rather than a whole window, and prices the program would refuse
+  for settlement are skipped. `npm run measure:vol -w @airbag/keeper` reproduces every
+  number from the [recorded prices](keeper/fixtures/sol-usd-devnet-2026-12-04.csv)
+  ([`volatility.ts`](keeper/src/volatility.ts)).
+
+## Evidence
+
+Real transactions on devnet, Dec 3, 2026 (explorer links):
+
+| What | Transaction | Measured |
+|---|---|---|
+| Touch proven, market Bb84 (Yes if SOL rises to $68.77) | [rUvjDzmD…](https://explorer.solana.com/tx/rUvjDzmDYpxYZAorFMteSoTmpG7kGBkNkq9KnHz7UbQ8CM5ARoWZrQmoTYbPWTZJCREQazkdhhwAX3B365pqdWw?cluster=devnet) | landed 4 s after Pyth published the price, 16,937 CU |
+| $50 paid to its Yes holder | [3WpBdS8d…](https://explorer.solana.com/tx/3WpBdS8dRBQ3UZdjfgRSiSQ5x9Yiq6AzkeKnTUcmcZz9AMWBGcKACqu2XzNtFJXuZNZWb57NtteBXYeqmrymvWy3?cluster=devnet) | 34 s after the proof |
+| Touch proven, market 7VSg (Yes if SOL falls to $68.53) | [53iVS3jy…](https://explorer.solana.com/tx/53iVS3jyoKKDAikiF6jqXyZHUELer4X7B5xLGanaZ4zsemATt2yc9r4EYz66tUo99CcGQUd5jYXRUePNcEtgV4n2?cluster=devnet) | landed 3 s after Pyth published the price, 16,938 CU |
+| $30 paid to its Yes holder | [25XfT4B2…](https://explorer.solana.com/tx/25XfT4B23btHqMdkKM4vUhaDoCtCvaYgfiaP5ST2vQFwqtC693C7jhtCRdXrryfEUSQxe2HwG77AyF2RCdpqioZ1?cluster=devnet) | 36 s after the proof |
+| Market FBJ3 resolved No (SOL never fell to $66.54) | [5nFFPrPT…](https://explorer.solana.com/tx/5nFFPrPTYa8bTYsFnnQxNwYenhtppGoM5jbuJzVsUvqgPFavaTgUMu1i3Z1DpovcDhu2HJi6WfrKCjYoK98Sm6iv?cluster=devnet) | 12 s after deadline plus grace, 15,133 CU |
+| $40 paid to its No holder | [4UZ5kuJN…](https://explorer.solana.com/tx/4UZ5kuJNjyX4fi4msUsLGcfJswCeDNDvsBCFbCtHBn7VduRwERoJMEMsd99ApgwmsxUYDxhH8HxUPWHGonBchZom?cluster=devnet) | 3 s later |
+
+Times are block times, to the second, as the explorer shows them. Each proof carries the
+Pyth publish time it used in its event, and `npm run receipt -- <signature>` prints both.
+
+Tests, all passing on Dec 4:
+
+| Suite | Tests | Run |
+|---|---|---|
+| Pricing math, against `f64` and its properties | 13 | `cargo test -p airbag-math` |
+| Program: Pyth parser, then LiteSVM on the deployable binary | 5 + 29 | `NO_DNA=1 anchor build --ignore-keys && cargo test -p airbag` |
+| TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk | 28 | `npm test -w @airbag/client` |
+| Keeper: duty planning, volatility, a replay of real prices | 13 | `npm test -w @airbag/keeper` |
+| App: Protect's cover rules | 6 | `npm test -w @airbag/app` |
+
+## Quick start
+
+The program is already deployed on devnet, so the app runs against it with no keys.
+
+```bash
+git clone <this repo> airbag && cd airbag
+npm install                  # Node 22 or later
+npm run app                  # http://localhost:3000
+```
+
+You should see the Markets board with SOL's live Pyth price. To trade, connect a devnet
+wallet holding a little SOL ([faucet.solana.com](https://faucet.solana.com)), then use
+"Get $1,000 test USDC" in the wallet panel. Protect works for any Phoenix wallet with no
+connection at all.
+
+To build and test the program (Rust 1.100.1, Solana CLI 4.1.2, Anchor 1.2.2):
+
+```bash
+NO_DNA=1 anchor build --ignore-keys   # a clone has no program keypair; keep the devnet ID
+cargo test -p airbag-math -p airbag
+npm test --workspaces
+```
+
+To run a keeper of your own, copy `.env.example` to `.env`, point `KEEPER_KEYPAIR_PATH` at
+a devnet keypair holding some SOL, and run `npm run keeper`. Proving touches, resolving
+expiries and pushing payouts are open to anyone; only the pool's risk authority can set
+volatility.
+
+| Variable | What it is | Default |
+|---|---|---|
+| `SOLANA_RPC_URL` | Devnet RPC for the keeper, the scripts and the app's server | public devnet |
+| `NEXT_PUBLIC_SOLANA_RPC_URL` | Devnet RPC for the browser | public devnet |
+| `PHOENIX_RPC_URL` | Mainnet RPC for Hawkeye's simulations, read-only | public mainnet |
+| `KEEPER_KEYPAIR_PATH` | The keeper's devnet keypair, outside the repo | `~/.config/solana/airbag-keeper.json` |
+
+## What is real, what is not
+
+**Real, on devnet:** the program and every market, buy, proof and payout in it; the
+prices, which are Pyth's own Wormhole-verified SOL/USD account; the keeper, running on our
+server; test USDC from a faucet in the program, whose mint only the program can sign for.
+
+**Real, read-only on mainnet:** Phoenix positions and Hawkeye liquidation prices for any
+wallet you enter in Protect.
+
+**Recorded:** when Phoenix cannot be reached, Protect shows a recorded response for its two
+sample wallets, labelled as recorded.
+
+**Not built:** sub-second touches from Hermes (touches resolve at the devnet account's
+refresh, about every 32 s), buying a Phoenix perp and its cover in one transaction, assets
+other than SOL, and mainnet.
+
+## Limitations
+
+- A wick shorter than the devnet account's refresh can be missed: the program sees only the
+  prices Pyth posts, and a keyed Hermes path would post the exact touching update.
+- One volatility per asset, set by the keeper as the pool's risk authority inside the
+  admin's bounds. There is no term structure, so a 15-minute and a 7-day market share it.
+- The admin key holds the program's upgrade authority and can pause new buys. It cannot
+  pause settlement or payouts.
+- Devnet and test USDC only.
+- LPs carry the market risk. The backing rule keeps every outcome payable; it does not stop
+  realized moves from outrunning the premiums.
+
+## Roadmap
+
+**Built:** touch markets at any level and deadline from one pool; settlement by a verified
+Pyth price with an earliest-proof challenge; Protect from live Phoenix positions; LP
+deposits and withdrawals at net asset value; a keeper that proves, resolves, pays and sets
+volatility; the web app with receipts for every transaction.
+
+**Next:** the deployed app; Hermes updates posted by the keeper for sub-second touches; a
+Surfpool run against a cloned Pyth account; a replay of Oct 10, 2025 through the pool.
+
+**Vision, not built:** cover for any venue's liquidation prices, more assets, a Phoenix trade
+and its cover in one transaction, and a volatility surface per deadline.
+
+## Repository
+
+```text
+programs/airbag/      the Anchor program: pool, markets, positions, Pyth checks, settlement
+crates/airbag-math/   fixed-point pricing, shared by the program and the test vectors
+clients/airbag/       the Codama client, the math port, the Pyth reader, events, rules
+keeper/               proves touches, resolves expiries, pushes payouts, sets volatility
+app/                  Next.js: Markets, market pages, Protect, Pool, Activity, receipts
+scripts/              devnet setup, a command-line trade, a receipt printer, codegen
+docs/                 the architecture: design, invariants and measurements
+design/               the day-one product explainer and interface mockups
+assets/screenshots/   the images in this README
+```
+
+## Why it matters
+
+A liquidation is a touch, so cover against it should be one too. A verified price that
+anyone can present, checked by a program anyone can read, turns "did the price get there?"
+into a question with an answer in seconds, and lets one pool quote any level a trader
+needs instead of a few that a venue chose to list.
