@@ -83,7 +83,7 @@ export function MarketView({ id }: { id: string }) {
 
   if (!isAddress(id)) return <Notice title="Not a market address" text="Check the link: an address is 32 to 44 base58 characters." />;
   if (!read || !board) {
-    return <p className="t-body muted">{error ? 'Devnet is not answering; retrying.' : 'Reading the market from devnet.'}</p>;
+    return <Notice title="Reading the market" text={error ? 'Devnet is not answering; retrying.' : 'Reading the market from devnet.'} />;
   }
   if (read.kind === 'missing') {
     return <Notice title="No market at this address yet" text="A market's account opens with its first buy, so this one may not exist yet." />;
@@ -99,38 +99,75 @@ export function MarketView({ id }: { id: string }) {
   const phase = phaseOf(m, now, params.settleGraceSecs, params.challengeSecs);
   const up = m.direction === Direction.Up;
 
+  // The heading row (the question, its phase and the account), then the board's window: the
+  // live state and the book on the left; trading, your position and the history on the right.
   return (
-    <div className="market">
-      <header className="market__head">
-        <p className="t-label muted">
-          Market{' '}
-          <a className="link mono" href={explorerAddress(id)} target="_blank" rel="noreferrer">
-            {short(id)}
-          </a>
-        </p>
-        <h1 className="page-title market__q">
+    <>
+      <div className="grid">
+        <h1 className="span-5 page-title market__q">
           Will SOL {up ? 'rise' : 'fall'} to {price(m.level)} by {when(m.deadline, nowSeconds)}?
         </h1>
-        <p className={`phase phase--${phase.kind}`}>{statusText(phase, m, now)}</p>
-      </header>
-
-      <div className="market__grid">
-        <div className="market__main">
-          <StatePanel id={id} m={m} board={board} now={now} phase={phase} />
-          <Book m={m} nowSeconds={nowSeconds} />
+        <div className="span-6 start-7 chapter-text">
+          <p className={`phase phase--${phase.kind}`}>{statusText(phase, m, now)}</p>
+          <p className="t-lead muted">
+            Each Yes pays $1 if a verified Pyth price {up ? 'at or above' : 'at or below'} {price(m.level)} is published
+            before the deadline; otherwise each No pays $1.
+          </p>
+          <a className="link" href={explorerAddress(id)} target="_blank" rel="noreferrer">
+            See market {short(id)} on the explorer
+          </a>
         </div>
-        <aside className="market__side">
+      </div>
+      <div className="ui app market-app fill">
+        <AppBar id={id} />
+        <div className="app__pane app__pane--list">
+          <section className="ticket" aria-labelledby="state-h">
+            <div className="ticket__head">
+              <p id="state-h" className="ticket__title">
+                {phase.kind === 'open'
+                  ? 'Live on Pyth'
+                  : phase.kind === 'late' || phase.kind === 'resolvable'
+                    ? 'Past the deadline'
+                    : m.status.__kind === 'ResolvedYes'
+                      ? 'The proof'
+                      : 'Resolved as No'}
+              </p>
+              <span className="ui-meta">By the program&rsquo;s own rules, at chain time</span>
+            </div>
+            <StatePanel id={id} m={m} board={board} now={now} phase={phase} />
+            <Book m={m} nowSeconds={nowSeconds} />
+          </section>
+        </div>
+        <div className="app__pane app__pane--open">
           {phase.kind === 'open' && <BuyBox m={m} board={board} now={now} />}
           <MyPosition id={id as Address} m={m} board={board} phase={phase} />
-        </aside>
+          <section className="ticket market-history" aria-labelledby="history-h">
+            <div className="ticket__head">
+              <p id="history-h" className="ticket__title">
+                History
+              </p>
+              <span className="ui-meta">Every event the program emitted for this market</span>
+            </div>
+            <ActivityFeed market={id} limit={100} />
+          </section>
+        </div>
       </div>
+    </>
+  );
+}
 
-      <section className="market__history" aria-labelledby="history-h">
-        <h2 id="history-h" className="market__h2">
-          History
-        </h2>
-        <ActivityFeed market={id} limit={100} />
-      </section>
+function AppBar({ id }: { id?: string }) {
+  return (
+    <div className="app__bar">
+      <span className="ui-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="ui-title">Airbag</span>
+      <span className="ui-meta">{id ? `Market ${short(id)}` : 'Market'}</span>
+      <span className="ui-spacer" />
+      <span className="ui-meta">Read live from devnet</span>
     </div>
   );
 }
@@ -271,14 +308,12 @@ function Book({ m, nowSeconds }: { m: Market; nowSeconds: number }) {
   return (
     <dl className="book">
       <div>
-        <dt>Yes outstanding</dt>
+        <dt>Yes, paid if touched</dt>
         <dd className="mono">{usd(m.yesShares)}</dd>
-        <dd className="t-small muted">paid if touched</dd>
       </div>
       <div>
-        <dt>No outstanding</dt>
+        <dt>No, paid if not</dt>
         <dd className="mono">{usd(m.noShares)}</dd>
-        <dd className="t-small muted">paid if not</dd>
       </div>
       <div>
         <dt>Premiums paid in</dt>
@@ -287,16 +322,14 @@ function Book({ m, nowSeconds }: { m: Market; nowSeconds: number }) {
       <div>
         <dt>Held back by the pool</dt>
         <dd className="mono">{usd(m.reserved)}</dd>
-        <dd className="t-small muted">its worst case here, kept until settled</dd>
       </div>
       <div>
         <dt>Open positions</dt>
         <dd className="mono">{m.positions}</dd>
       </div>
       <div>
-        <dt>Opened</dt>
+        <dt>Opened, by {short(m.creator)}</dt>
         <dd className="mono">{when(m.openedAt, nowSeconds)}</dd>
-        <dd className="t-small muted">by {short(m.creator)}</dd>
       </div>
     </dl>
   );
@@ -317,8 +350,10 @@ function BuyBox({ m, board, now }: { m: Market; board: Board; now: bigint }) {
   };
 
   return (
-    <div className="ticket">
-      <h2 className="ticket__title">Trade this market</h2>
+    <section className="ticket" aria-labelledby="trade-h">
+      <p id="trade-h" className="ticket__title">
+        Trade this market
+      </p>
       <div className="seg" role="group" aria-label="Side">
         <button type="button" aria-pressed={yes} onClick={() => pick(Side.Yes)}>
           Yes, it touches
@@ -355,7 +390,7 @@ function BuyBox({ m, board, now }: { m: Market; board: Board; now: bigint }) {
           if (shares && q && !q.problem) void buying.buy(board.addrs, key, side, shares, `Buy ${yes ? 'Yes' : 'No'}`);
         }}
       />
-    </div>
+    </section>
   );
 }
 
@@ -367,8 +402,10 @@ function MyPosition({ id, m, board, phase }: { id: Address; m: Market; board: Bo
   const paid = phase.kind === 'paying-yes' ? p.yesShares : phase.kind === 'paying-no' ? p.noShares : null;
   const claimable = phase.kind === 'paying-yes' || phase.kind === 'paying-no';
   return (
-    <div className="ticket mine-card">
-      <h2 className="ticket__title">Your position</h2>
+    <section className="ticket mine-card" aria-labelledby="my-position-h">
+      <p id="my-position-h" className="ticket__title">
+        Your position
+      </p>
       <dl className="ticket__terms">
         <div>
           <dt>Yes</dt>
@@ -394,7 +431,7 @@ function MyPosition({ id, m, board, phase }: { id: Address; m: Market; board: Bo
           build={(signer) => claimInstructions({ claimer: signer, addrs: board.addrs, market: id, position: mine.address as Address, holder: signer.address })}
         />
       )}
-    </div>
+    </section>
   );
 }
 
@@ -440,14 +477,22 @@ function ActionButton({ label, doneText, build }: { label: string; doneText: str
 
 function Notice({ title, text }: { title: string; text: string }) {
   return (
-    <div className="market">
-      <h1 className="page-title">{title}</h1>
-      <p className="t-lead page-lead">{text}</p>
-      <p>
-        <Link className="link" href="/">
-          Back to Markets
-        </Link>
-      </p>
-    </div>
+    <>
+      <div className="grid">
+        <h1 className="span-5 page-title market__q">{title}</h1>
+        <div className="span-6 start-7 chapter-text">
+          <p className="t-lead muted">{text}</p>
+          <Link className="link" href="/#board">
+            See the board
+          </Link>
+        </div>
+      </div>
+      <div className="ui app app--single market-app fill">
+        <AppBar />
+        <div className="app__wait">
+          <p className="muted">{text}</p>
+        </div>
+      </div>
+    </>
   );
 }

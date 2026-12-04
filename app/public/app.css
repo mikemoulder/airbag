@@ -258,7 +258,8 @@ main > section.app-section { height: auto; min-height: 100vh; min-height: 100svh
 .receipt__checks { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s-2); }
 .receipt__note { margin-top: var(--s-6); max-width: 62ch; }
 
-/* ---- activity feed */
+/* ---- activity feed: on the home page's band, and inside the app windows (Activity, a market's
+   history) at the window's own sizes */
 .feed { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .feed__row {
   display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: var(--s-4); align-items: start;
@@ -273,8 +274,16 @@ main > section.app-section { height: auto; min-height: 100vh; min-height: 100svh
 .feed__title { font-size: var(--t-body); font-weight: 500; }
 .feed__text { display: grid; gap: var(--s-1); }
 .feed__meta { display: grid; justify-items: end; gap: var(--s-1); white-space: nowrap; }
+.app .feed { border-top-color: var(--u-line); }
+.app .feed__row { grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-bottom-color: var(--u-line); }
+.app .feed__kind { border-color: var(--u-line-2, var(--u-line)); color: var(--u-muted, var(--muted)); font-size: 12px; }
+.app .feed__row--paid .feed__kind { border-color: var(--accent); color: var(--accent-ink); }
+.app .feed__row--touch .feed__kind { border-color: var(--ink); color: var(--bg); }
+.app .feed__title { font-size: 14px; line-height: 20px; }
+.app .feed__text .t-small, .app .feed__meta { font-size: 12.5px; line-height: 18px; }
+.feed__none { padding: 16px 0; font-size: 14px; }
 @media (max-width: 639px) {
-  .feed__row { grid-template-columns: 1fr; gap: var(--s-2); }
+  .feed__row, .app .feed__row { grid-template-columns: 1fr; gap: var(--s-2); }
   .feed__kind { justify-self: start; padding: 0 var(--s-3); }
   .feed__meta { justify-items: start; grid-auto-flow: column; justify-content: start; gap: var(--s-3); }
 }
@@ -341,37 +350,27 @@ main > section.app-page { --h: 1; }
   .pos-row { min-height: 56px; }
 }
 
-/* ---- market */
-.market { display: grid; gap: var(--s-7); }
-.market__head { display: grid; gap: var(--s-3); justify-items: start; }
+/* ---- a market's page: the question as the heading row, then the board's window (its state and
+   book on the left; trading, your position and its history on the right) */
 .market__q { max-width: 22ch; }
 .phase {
-  display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--s-3); border-radius: 999px;
+  display: inline-flex; align-items: center; align-self: start; min-height: 32px; padding: 0 var(--s-3); border-radius: 999px;
   border: 1px solid var(--line); font: 500 var(--t-small)/1 var(--font-text); font-variant-numeric: tabular-nums;
 }
 .phase--open { background: var(--surface); }
 .phase--challenge, .phase--paying-yes { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .phase--late, .phase--resolvable, .phase--paying-no { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.market__grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--s-6); align-items: start; }
-.market__main { display: grid; gap: var(--s-6); }
-.market__side { display: grid; gap: var(--s-5); }
-.market__side .ticket { position: static; }
-@media (max-width: 1023px) { .market__grid { grid-template-columns: minmax(0, 1fr); } }
-.state { display: grid; gap: var(--s-5); padding: var(--s-6); border: 1px solid var(--line); border-radius: var(--r-lg); }
-.state__nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4) var(--s-5); margin: 0; }
-.state__nums dt, .book dt { font-size: var(--t-label); font-weight: 500; color: var(--muted); }
-.state__nums dd { margin: var(--s-1) 0 0; font-size: var(--t-card); font-variant-numeric: tabular-nums; }
-@media (max-width: 767px) { .state__nums { grid-template-columns: 1fr 1fr; } }
-.callout { display: grid; gap: var(--s-3); padding: var(--s-5); border-radius: var(--r-md); background: color-mix(in srgb, var(--accent) 30%, var(--bg)); }
+.state { display: grid; gap: 12px; }
+.state__nums, .book { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--u-fill, var(--surface)); }
+.state__nums dt, .book dt { font-size: 13px; color: var(--u-muted, var(--muted)); }
+.state__nums dd, .book dd { margin: 2px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+.book { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; }
+.book dd { font-size: 14px; }
+@media (max-width: 639px) { .book { grid-template-columns: 1fr 1fr; } }
+.state .t-body, .state .t-small { font-size: 14px; line-height: 21px; }
+.callout { display: grid; gap: 10px; padding: 12px 14px; border-radius: 10px; background: color-mix(in oklab, var(--accent) 30%, var(--u-bg, var(--bg))); }
 .action { display: grid; gap: var(--s-2); justify-items: start; }
-.book { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); margin: 0; padding: var(--s-5) 0; border-block: 1px solid var(--line); }
-.book dd { margin: var(--s-1) 0 0; font-variant-numeric: tabular-nums; }
-@media (max-width: 767px) { .book { grid-template-columns: 1fr 1fr; } }
-.market__h2 { font: 500 var(--t-h3)/1.2 var(--font-display, var(--font-text)); letter-spacing: -0.02em; margin-bottom: var(--s-4); }
 .ticket__fields--one { grid-template-columns: minmax(0, 1fr); }
-/* A market with nothing for the side column (settled, no position here) uses the full width. */
-.market__grid:has(> .market__side:empty) { grid-template-columns: minmax(0, 1fr); }
-.market__grid:has(> .market__side:empty) .market__main { max-width: 960px; }
 
 /* ---- the Pool page, in the board's window: the vault's numbers as a strip under the bar, deposits
    and withdrawals on the left, the crash test and the book of open markets on the right */

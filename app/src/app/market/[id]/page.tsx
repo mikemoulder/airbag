@@ -11,7 +11,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   return (
     <main id="top">
-      <section className="section app-section" aria-label="Market">
+      <section className="section app-page" id="market-app" aria-label="Market">
         <div className="wrap">
           <MarketView id={id} />
         </div>
