@@ -49,7 +49,25 @@ function touchedCount(exposures: Exposure[], price: bigint): number {
   return exposures.filter((e) => e.owed === null && isTouched(e.direction, price, e.level)).length;
 }
 
-/** `compact`: the plot alone (the home page's frame); the full chart adds the summary and the table. */
+/** The crash test every 0.1% from -50% to +50%, its costliest outcome (at the smallest move that
+ * reaches it) and that outcome in one sentence, for the chart and the panel that holds it. */
+export function crashCurve(exposures: Exposure[], spot: bigint, reserved: bigint) {
+  const moves = Array.from({ length: (2 * RANGE_BPS) / FINE_BPS + 1 }, (_, i) => -RANGE_BPS + i * FINE_BPS);
+  const fine = crashTest(exposures, spot, moves);
+  const worst = fine.reduce((a, b) =>
+    b.payout > a.payout || (b.payout === a.payout && Math.abs(b.moveBps) < Math.abs(a.moveBps)) ? b : a,
+  );
+  const summary =
+    exposures.length === 0
+      ? 'No market is open, so no move of SOL costs the pool anything.'
+      : worst.payout === 0n
+        ? `No move between −50% and +50% costs the pool anything. It holds back ${usd(reserved)} for its markets.`
+        : `The most the pool pays for a move like this is ${usd(worst.payout)}, ${moveText(worst)}. It holds back ${usd(reserved)}: enough for any path, even one that swings both ways.`;
+  return { fine, worst, summary };
+}
+
+/** `compact`: the plot alone (the home page's frame); the full chart adds the pointer, the keys and
+ * the table. Its summary sentence goes in the panel's head (crashCurve), never under the plot. */
 export function CrashChart({
   exposures,
   spot,
@@ -74,14 +92,7 @@ export function CrashChart({
     return () => ro.disconnect();
   }, []);
 
-  const fine = useMemo(() => {
-    const moves = Array.from({ length: (2 * RANGE_BPS) / FINE_BPS + 1 }, (_, i) => -RANGE_BPS + i * FINE_BPS);
-    return crashTest(exposures, spot, moves);
-  }, [exposures, spot]);
-  // The costliest outcome, at the smallest move that reaches it.
-  const worst = fine.reduce((a, b) =>
-    b.payout > a.payout || (b.payout === a.payout && Math.abs(b.moveBps) < Math.abs(a.moveBps)) ? b : a,
-  );
+  const { fine, worst, summary } = useMemo(() => crashCurve(exposures, spot, reserved), [exposures, spot, reserved]);
 
   const plotW = width - PAD.left - PAD.right;
   const plotH = HEIGHT_PX - PAD.top - PAD.bottom;
@@ -124,11 +135,6 @@ export function CrashChart({
   const worstRight = worst.moveBps >= 0;
   const labelWorst = worst.payout > 0n && Math.abs(y(worst.payout) - y(reserved)) > 22;
   const empty = exposures.length === 0;
-  const summary = empty
-    ? 'No market is open, so no move of SOL costs the pool anything.'
-    : worst.payout === 0n
-      ? `No move between −50% and +50% costs the pool anything. It holds back ${usd(reserved)} for its markets.`
-      : `The most the pool pays for a move like this is ${usd(worst.payout)}, ${moveText(worst)}. It holds back ${usd(reserved)}: enough for any path, even one that swings both ways.`;
 
   // compact: a still picture of the live book (the home page); the full chart reads by pointer and keys
   const live = compact
@@ -136,7 +142,7 @@ export function CrashChart({
     : {
         tabIndex: 0,
         role: 'group',
-        'aria-label': `${summary} Use the arrow keys to read the payout at each price.`,
+        'aria-label': `What the pool pays if SOL moves to a price and stays there until every deadline. ${summary} Use the arrow keys to read the payout at each price.`,
         onPointerMove: (e: React.PointerEvent) => pick(e.clientX),
         onPointerLeave: () => setFocus(null),
         onKeyDown: onKey,
@@ -201,7 +207,8 @@ export function CrashChart({
           {snapped && <line className="viz__cross" x1={x(snapped.moveBps)} x2={x(snapped.moveBps)} y1={PAD.top} y2={PAD.top + plotH} />}
           <line className="viz__axis" x1={PAD.left} x2={width - PAD.right} y1={PAD.top + plotH} y2={PAD.top + plotH} />
         </svg>
-        {empty && <p className="viz__empty">No market is open, so the pool owes nothing at any price.</p>}
+        {/* the home page's still frame says why it is flat; the full chart's panel head already does */}
+        {empty && compact && <p className="viz__empty">No market is open, so the pool owes nothing at any price.</p>}
         {snapped && (
           <div
             className="viz__tip"
@@ -223,7 +230,6 @@ export function CrashChart({
           {snapped ? `SOL at ${fmtPrice(snapped.price)}, ${fmtMove(snapped.moveBps)}: the pool pays ${usd(snapped.payout)}.` : ''}
         </p>
       )}
-      {!compact && <figcaption className="t-small muted viz__cap">{summary}</figcaption>}
       {!compact && (
       <details className="viz__table">
         <summary>Show the numbers</summary>
