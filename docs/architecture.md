@@ -170,6 +170,16 @@ compare the fixed-point code with f64 over random inputs (touch probability with
 and check the properties: P stays in [0, 1], an up-touch never exceeds S/H, and P rises
 with σ, T and nearness to spot.
 
+**Measured on real prices.** [keeper/scripts/backtest.ts](../keeper/scripts/backtest.ts)
+replays October 2025, the month of Oct 10, minute by minute: the keeper's estimator and
+update policy set σ, the pool quotes a 1-hour ladder every hour and a 1-day ladder every
+midnight with this formula, and minute highs and lows decide touches (Coinbase's public
+candles stand in for Pyth's history, which needs a key). Over 7,812 markets, 1-day markets
+expected 54.3 touches and saw 57, and their prices tracked the touch frequency at every
+distance; 1-hour markets expected 1,308 and saw 1,192. The error is in the timing of σ, not
+the shape of the formula: realized volatility read 58% at midnight before Oct 10's crash
+and sat at the 300% cap the day after.
+
 ## Keeper
 
 Watches the devnet Pyth account through a subscription, with a polling backup when the
@@ -215,11 +225,12 @@ Network:      devnet with test USDC. Phoenix is read on mainnet, read-only
 |---|---|---|
 | Pyth stops refreshing the devnet account | price age shown in the UI | buys pause on staleness; a keyed Hermes path (not built) would post updates itself |
 | No devnet SOL | airdrops already fail from the build server | faucet.solana.com, early, for both keys |
-| A wallet cannot sign v1 | `supportedTransactionVersions` | v0 client |
+| A wallet cannot sign v1 | `supportedTransactionVersions` | v0 client, exercised by `npm run e2e:browser` |
 | Phoenix API or Hawkeye down, or rate-limited | seam timeout or 429 | recorded fixture |
 | No touch while recording | the clock | near-spot 10-minute market; an earlier settlement |
-| The keeper's server is down during judging | markets past deadline stay open | "Settle now" in the app; anyone can settle |
+| The keeper's server is down during judging | markets past deadline stay open | "Prove the touch now" and "Resolve as No" in the app; anyone can settle |
 | Pricing exceeds the compute budget | CU measured in tests: open + buy is 69,557 | a cheaper CDF approximation |
+| Volatility lags a crash (58% the midnight before Oct 10) | the October 2025 backtest | every payout is reserved before the sale; a term structure and a tail floor are next |
 
 ## Cut list
 
