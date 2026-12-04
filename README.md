@@ -185,7 +185,7 @@ From a buy to a payout, with times measured on devnet on Dec 3:
 
 ## Evidence
 
-Real transactions on devnet, Dec 3, 2026 (explorer links):
+Real transactions on devnet, Dec 3 and 4, 2026 (explorer links):
 
 | What | Transaction | Measured |
 |---|---|---|
@@ -195,6 +195,7 @@ Real transactions on devnet, Dec 3, 2026 (explorer links):
 | $30 paid to its Yes holder | [25XfT4B2…](https://explorer.solana.com/tx/25XfT4B23btHqMdkKM4vUhaDoCtCvaYgfiaP5ST2vQFwqtC693C7jhtCRdXrryfEUSQxe2HwG77AyF2RCdpqioZ1?cluster=devnet) | 36 s after the proof |
 | Market FBJ3 resolved No (SOL never fell to $66.54) | [5nFFPrPT…](https://explorer.solana.com/tx/5nFFPrPTYa8bTYsFnnQxNwYenhtppGoM5jbuJzVsUvqgPFavaTgUMu1i3Z1DpovcDhu2HJi6WfrKCjYoK98Sm6iv?cluster=devnet) | 12 s after deadline plus grace, 15,133 CU |
 | $40 paid to its No holder | [4UZ5kuJN…](https://explorer.solana.com/tx/4UZ5kuJNjyX4fi4msUsLGcfJswCeDNDvsBCFbCtHBn7VduRwERoJMEMsd99ApgwmsxUYDxhH8HxUPWHGonBchZom?cluster=devnet) | 3 s later |
+| Bought from the browser: the app's buy flow, signed as v0 by a Wallet Standard wallet, opening market 7EGN in the same transaction | [yY3iJ4uy…](https://explorer.solana.com/tx/yY3iJ4uyuyatz9UVbq6M6nMu3yncF1PnWgKy1QxT4w6oDSvN1nrNMqBFWczivq2s67m53GHDKaHnCNKkjrffnfa?cluster=devnet) | Dec 4, confirmed 0.8 s after the click, 92,449 CU |
 
 Times are block times, to the second, as the explorer shows them. Each proof carries the
 Pyth publish time it used in its event, and `npm run receipt -- <signature>` prints both.
@@ -208,6 +209,7 @@ Tests, all passing on Dec 4:
 | TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk | 28 | `npm test -w @airbag/client` |
 | Keeper: duty planning, volatility, a replay of real prices | 13 | `npm test -w @airbag/keeper` |
 | App: Protect's cover rules | 6 | `npm test -w @airbag/app` |
+| Browser on devnet: connect a wallet, take test USDC, buy from the board, open the receipt | end to end | `npm run e2e:browser` |
 
 ## Quick start
 
@@ -231,6 +233,10 @@ NO_DNA=1 anchor build --ignore-keys   # a clone has no program keypair; keep the
 cargo test -p airbag-math -p airbag
 npm test --workspaces
 ```
+
+With the app running, `npm run e2e:browser` makes a trader's first buy in headless Chrome:
+it registers a Wallet Standard test wallet in the page (a devnet key it creates outside
+the repo, which needs 0.1 SOL) and clicks through connect, faucet, buy and receipt.
 
 To run a keeper of your own, copy `.env.example` to `.env`, point `KEEPER_KEYPAIR_PATH` at
 a devnet keypair holding some SOL, and run `npm run keeper`. Proving touches, resolving

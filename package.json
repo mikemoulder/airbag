@@ -15,6 +15,7 @@
     "keeper": "npm start -w @airbag/keeper",
     "trade": "tsx scripts/trade.ts",
     "receipt": "tsx scripts/receipt.ts",
+    "e2e:browser": "tsx scripts/browser-buy.ts",
     "app": "npm run dev -w @airbag/app"
   },
   "engines": {
