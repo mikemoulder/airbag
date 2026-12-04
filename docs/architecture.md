@@ -176,8 +176,9 @@ Watches the devnet Pyth account through a subscription, and the Hermes stream wh
 touch it sends `public_settle_touch`, posting the Hermes update first when that was the
 source, and if someone else proved a later touch than the first one it saw, it replaces
 that proof inside the challenge window. It resolves expired markets as No, pushes payouts
-and sets volatility from recent prices. Its devnet key can do nothing a stranger could not, except set volatility inside
-the admin's bounds.
+and sets volatility from five-minute returns of the prices it watches
+([keeper/src/volatility.ts](../keeper/src/volatility.ts)). Its devnet key can do nothing
+a stranger could not, except set volatility inside the admin's bounds.
 
 ## Web app
 

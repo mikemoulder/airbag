@@ -9,7 +9,7 @@
 //
 // Run: npm run keeper   (reads the root .env; see .env.example)
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { type Instruction, createClient } from '@solana/kit';
 import { solanaRpc } from '@solana/kit-plugin-rpc';
@@ -36,7 +36,7 @@ import { Executor } from './executor';
 import { dollars, log, seconds, short } from './log';
 import { type ObservedPrice, planDuties } from './planner';
 import { watchPrice } from './price';
-import { RealizedVolatility, nextSigmaBps } from './volatility';
+import { RealizedVolatility, nextSigmaBps, usablePrice } from './volatility';
 
 const abort = new AbortController();
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -75,7 +75,25 @@ const executor = new Executor({
 
 let snapshot: Snapshot = await readSnapshot(client.rpc, addrs);
 let latest: ObservedPrice | null = null;
-const volatility = new RealizedVolatility(config.volHalfLifeSecs, snapshot.asset.sigmaBps / 10_000);
+const volatility = startVolatility();
+
+/** The saved estimate if there is one (a restart keeps what it learned), else a measured seed, else the on-chain value. */
+function startVolatility(): RealizedVolatility {
+  try {
+    const saved = RealizedVolatility.restore(JSON.parse(readFileSync(config.volStatePath, 'utf8')), config.volHalfLifeSecs);
+    if (saved) {
+      log('keeper', `volatility estimate restored: ${(saved.sigma() * 100).toFixed(1)}% from ${saved.samples} five-minute returns`);
+      return saved;
+    }
+  } catch {
+    // no saved estimate yet
+  }
+  const seed = config.volSeed !== null && config.volSeed >= 0.05 && config.volSeed <= 5 ? config.volSeed : null;
+  if (config.volSeed !== null && seed === null) log('warn', `KEEPER_VOL_SEED ${config.volSeed} ignored: give a fraction, 0.65 for 65%`);
+  const start = seed ?? snapshot.asset.sigmaBps / 10_000;
+  log('keeper', `volatility estimate starts at ${(start * 100).toFixed(1)}% (${seed !== null ? 'KEEPER_VOL_SEED' : 'on chain'}), worth half an hour of returns`);
+  return new RealizedVolatility(config.volHalfLifeSecs, start);
+}
 
 log('keeper', `${keeper.address} on ${new URL(config.rpcUrl).host}, program ${short(AIRBAG_PROGRAM_ADDRESS)}, pool ${short(addrs.pool)}`);
 log('keeper', `${snapshot.markets.length} markets loaded, sigma ${(snapshot.asset.sigmaBps / 100).toFixed(1)}%, challenge ${snapshot.rules.challengeSecs} s, grace ${snapshot.rules.settleGraceSecs} s`);
@@ -147,7 +165,8 @@ watchPrice({
   signal: abort.signal,
   onPrice: (price, source) => {
     latest = price;
-    volatility.observe(Number(price.price) * 10 ** price.exponent, Number(price.publishTime));
+    const usable = usablePrice(price, snapshot.rules.maxConfBps);
+    if (usable !== null) volatility.observe(usable, Number(price.publishTime));
     const age = price.seenAtMs - Number(price.publishTime) * 1000;
     log('price', `${dollars(price.price)} ±${dollars(price.conf)} published ${seconds(age)} ago (${source})`);
     tick();
@@ -180,7 +199,7 @@ function writeMetrics(): void {
   const waiting = [...snapshot.positions.values()].reduce((n, list) => n + list.length, 0);
   log(
     'status',
-    `${open} open markets, ${waiting} positions to close, sigma est ${(volatility.sigma() * 100).toFixed(1)}% (${volatility.samples} returns) · ` +
+    `${open} open markets, ${waiting} positions to close, sigma est ${(volatility.sigma() * 100).toFixed(1)}% (${volatility.samples} five-minute returns) · ` +
       `proofs ${s.ok['settle-touch']}/${s.sent['settle-touch']}, expiries ${s.ok['settle-no']}, positions closed ${s.positionsClosed}`,
   );
   mkdirSync(new URL('.', config.metricsPath), { recursive: true });
@@ -188,6 +207,7 @@ function writeMetrics(): void {
     config.metricsPath,
     JSON.stringify({ at: new Date().toISOString(), keeper: keeper.address, latestPrice: latest && { price: latest.price.toString(), publishTime: latest.publishTime.toString() }, sigmaEstimate: volatility.sigma(), ...s }, null, 2),
   );
+  writeFileSync(config.volStatePath, JSON.stringify(volatility.state()));
 }
 const statusTimer = setInterval(writeMetrics, 60_000);
 

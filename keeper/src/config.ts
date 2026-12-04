@@ -26,7 +26,11 @@ export const config = {
   priceQuietMs: num('KEEPER_PRICE_QUIET_MS', 40_000),
   /** Payouts per transaction. */
   claimBatch: num('KEEPER_CLAIM_BATCH', 6),
-  /** Volatility estimate half-life. */
-  volHalfLifeSecs: num('KEEPER_VOL_HALF_LIFE_SECS', 3_600),
+  /** Volatility half-life: about a hundred five-minute returns carry the weight, so the
+   * estimate's sampling error (about 7%) sits inside the 10% change the keeper waits for. */
+  volHalfLifeSecs: num('KEEPER_VOL_HALF_LIFE_SECS', 10_800),
+  /** Annualized volatility to start from when no saved estimate exists (0.65 = 65%); else the on-chain value. */
+  volSeed: num('KEEPER_VOL_SEED', 0) || null,
   metricsPath: new URL('../.state/metrics.json', import.meta.url),
+  volStatePath: new URL('../.state/volatility.json', import.meta.url),
 };

@@ -6,7 +6,7 @@ import { type Address, address } from '@solana/kit';
 import { Direction, type Market, type Position, SOL_USD_FEED_HEX, SOL_USD_FEED_ID } from '@airbag/client';
 
 import { type Book, type ObservedPrice, type Rules, planDuties } from './planner';
-import { RealizedVolatility, SECONDS_PER_YEAR, nextSigmaBps } from './volatility';
+import { RealizedVolatility, SECONDS_PER_YEAR, nextSigmaBps, usablePrice } from './volatility';
 
 const T0 = 1_800_000_000n;
 const RULES: Rules = { assetExponent: -8, maxConfBps: 100, settleGraceSecs: 120, challengeSecs: 30 };
@@ -110,25 +110,104 @@ test('a missing price never blocks expiries or payouts', () => {
   assert.deepEqual(planDuties(b, null, T0 + 723n, RULES).map((d) => d.kind), ['settle-no']);
 });
 
-test('the volatility estimate converges to the volatility of the returns it sees', () => {
-  // Deterministic returns of +-s every 32 s: per-second variance s^2/32.
-  const s = 0.0007;
-  const v = new RealizedVolatility(3_600, 0.3);
-  let p = 68;
-  for (let i = 0; i < 2_000; i++) {
-    p *= Math.exp(i % 2 ? s : -s);
-    v.observe(p, 1_000 + 32 * i);
+/** A seeded random walk: SOL as geometric Brownian motion sampled every 32 s (devnet's
+ * Pyth cadence), optionally with independent noise on each published price. */
+function walk(sigma: number, steps: number, noise = 0, seed = 7): { price: number; time: number }[] {
+  let x = seed >>> 0;
+  const uniform = () => {
+    x = (x + 0x6d2b79f5) >>> 0;
+    let t = x;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+  const normal = () => Math.sqrt(-2 * Math.log(1 - uniform())) * Math.cos(2 * Math.PI * uniform());
+  const dt = 32;
+  const step = sigma * Math.sqrt(dt / SECONDS_PER_YEAR);
+  let logPrice = Math.log(68);
+  const out = [];
+  for (let i = 0; i < steps; i++) {
+    logPrice += step * normal() - (step * step) / 2;
+    out.push({ price: Math.exp(logPrice + noise * normal()), time: 1_000 + dt * i });
   }
-  const expected = Math.sqrt(((s * s) / 32) * SECONDS_PER_YEAR);
-  assert.ok(Math.abs(v.sigma() - expected) / expected < 0.01, `${v.sigma()} vs ${expected}`);
+  return out;
+}
+
+test('the volatility estimate converges to the volatility of the walk it watches', () => {
+  // A day's half-life over 15 days of prices: the start (150%) is long forgotten and
+  // about 780 five-minute returns carry the weight, so the estimate sits close to 60%.
+  const v = new RealizedVolatility(86_400, 1.5);
+  for (const p of walk(0.6, 40_000)) v.observe(p.price, p.time);
+  assert.equal(v.samples, 3_999); // a return every ten prices: 320 s, the first span of 300 s or more
+  assert.ok(Math.abs(v.sigma() - 0.6) / 0.6 < 0.1, `${v.sigma()} vs 0.6`);
 });
 
-test('a long gap restarts the return chain instead of counting a stale jump', () => {
-  const v = new RealizedVolatility(3_600, 0.5);
+test('five-minute returns keep price noise out of the estimate; 32 s returns do not', () => {
+  // Noise of 0.045% per price, about Pyth's median confidence for SOL on devnet (Dec 4).
+  const prices = walk(0.6, 40_000, 0.00045);
+  const coarse = new RealizedVolatility(86_400, 0.6);
+  const fine = new RealizedVolatility(86_400, 0.6, { minReturnSecs: 0 });
+  for (const p of prices) {
+    coarse.observe(p.price, p.time);
+    fine.observe(p.price, p.time);
+  }
+  // Expected: sqrt(0.36 + 2 * 0.00045^2 * year / dt), about 0.63 at 320 s and 0.87 at 32 s.
+  assert.ok(Math.abs(coarse.sigma() - 0.6) / 0.6 < 0.12, `five-minute ${coarse.sigma()}`);
+  assert.ok(fine.sigma() > 0.6 * 1.3, `32 s ${fine.sigma()}`);
+});
+
+test('a wrong start weighs half an hour of returns, not a whole half-life window', () => {
+  // Every five-minute return moves exactly s, so the data say sigma = s * sqrt(year / 300).
+  const s = 0.0025;
+  const truth = s * Math.sqrt(SECONDS_PER_YEAR / 300);
+  const start = 1.45;
+  const v = new RealizedVolatility(10_800, start);
+  for (let i = 0, p = 68; i <= 12; i++, p *= Math.exp(i % 2 ? s : -s)) v.observe(p, 1_000 + 300 * i);
+  assert.equal(v.samples, 12);
+  // The start's share of the variance after an hour: 1_800 * 2^(-1/3) against the
+  // returns' 300 * (1 - 2^(-1/3)) / (1 - 2^(-1/36)), about 0.31. A plain EWMA keeps 0.79.
+  const share = (v.sigma() ** 2 - truth ** 2) / (start ** 2 - truth ** 2);
+  assert.ok(Math.abs(share - 0.306) < 0.005, `share ${share}`);
+});
+
+test('a return covers five minutes, and a long gap restarts the chain instead of counting a stale jump', () => {
+  const v = new RealizedVolatility(10_800, 0.5);
   v.observe(68, 0);
-  v.observe(80, 10_000);
+  v.observe(69, 32);
   assert.equal(v.samples, 0);
-  assert.ok(Math.abs(v.sigma() - 0.5) < 1e-12);
+  v.observe(69.5, 320);
+  assert.equal(v.samples, 1);
+  const after = v.sigma();
+  v.observe(80, 10_000);
+  v.observe(80.1, 10_032);
+  assert.equal(v.samples, 1);
+  assert.equal(v.sigma(), after);
+});
+
+test('a price whose confidence the program would refuse moves nothing', () => {
+  const at = (conf: bigint) => ({ price: 6_800_000_000n, conf, exponent: -8 });
+  assert.equal(usablePrice(at(6_800_000n), 100), 68); // 0.1%: inside a 1% limit
+  assert.equal(usablePrice(at(68_000_000n), 100), 68); // exactly 1%
+  assert.equal(usablePrice(at(68_000_001n), 100), null);
+  assert.equal(usablePrice({ price: 0n, conf: 0n, exponent: -8 }, 100), null);
+});
+
+test('the estimate survives a restart through its saved state', () => {
+  const v = new RealizedVolatility(10_800, 0.8);
+  for (const p of walk(0.6, 3_000)) v.observe(p.price, p.time);
+  const saved = JSON.parse(JSON.stringify(v.state()));
+  const back = RealizedVolatility.restore(saved, 10_800);
+  assert.ok(back);
+  assert.equal(back.sigma(), v.sigma());
+  assert.equal(back.samples, v.samples);
+  const next = walk(0.6, 3_400).slice(3_000);
+  for (const p of next) {
+    v.observe(p.price, p.time);
+    back.observe(p.price, p.time);
+  }
+  assert.equal(back.sigma(), v.sigma());
+  assert.equal(RealizedVolatility.restore({ ...saved, weightedSecs: 0 }, 10_800), null);
+  assert.equal(RealizedVolatility.restore({ ...saved, weightedSquares: Number.NaN }, 10_800), null);
 });
 
 test('volatility is sent only with enough samples, time and change, inside the bounds', () => {
