@@ -111,10 +111,10 @@ export function CoverTicket({ p, board, now, nowSeconds }: { p: ProtectPosition;
   return (
     <section className="ticket" aria-labelledby={`cover-${p.id}`}>
       <div className="ticket__head">
-        <h3 id={`cover-${p.id}`} className="ticket__title">
+        <p id={`cover-${p.id}`} className="ticket__title">
           Pays {shares ? usd(shares) : '$0'} if SOL {direction === Direction.Down ? 'falls to' : 'rises to'} {price(level)} by{' '}
           {when(choice.deadline, nowSeconds)}
-        </h3>
+        </p>
         <span className="ui-meta">{until(choice.deadline - now)} of cover · settled on Pyth&rsquo;s signed price</span>
       </div>
       <div className="ticket__grid">
@@ -183,7 +183,7 @@ export function CoverTicket({ p, board, now, nowSeconds }: { p: ProtectPosition;
             label="Protect"
             onBuy={protect}
             opensMarket={!entry}
-            connectLabel="Buy cover with a Solana wallet"
+            connectLabel="Buy cover with your wallet"
             doneText="Protected."
           />
           <p className="ticket__note">

@@ -282,6 +282,11 @@ main > section.app-section { height: auto; min-height: 100vh; min-height: 100svh
 /* ---- Protect: the board's window again. Phoenix on the left (the wallet, its SOL perps,
    Hawkeye's numbers for the one picked), the cover on the right (the ticket, then your positions) */
 main > section.app-page { --h: 1; }
+/* Below 1280 the window grows with what it holds (the kit's .fill rule would hold it to the screen
+   and cut its panes); this selector outweighs main > :is(section, .section) > .wrap > .fill. */
+@media (max-width: 1279px) { main > section.app-page > .wrap > .app.fill { flex: 1 0 auto; } }
+.app-page .app__pane > .ticket + .ticket { border-top: 1px solid var(--u-line); }
+.app-page .ticket__head .ui-meta { white-space: normal; }
 .lookup-bar { justify-content: flex-start; }
 .lookup-bar input {
   flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--u-line-2, var(--line)); border-radius: 8px;
@@ -289,15 +294,19 @@ main > section.app-page { --h: 1; }
 }
 .lookup-bar input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .lookup-bar .btn { flex: none; }
+.lookup-bar__label { flex: none; font-size: 13px; font-weight: 500; color: var(--u-muted, var(--muted)); }
+.protect-app__status:empty { display: none; }
+.protect-app__samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chip-btn {
+  min-height: 32px; padding: 0 12px; border: 1px solid var(--u-line-2, var(--u-line)); border-radius: 999px; background: var(--u-bg);
+  color: var(--ink); font-size: 13px; cursor: pointer;
+}
+.chip-btn:hover { background: var(--u-fill); }
+.chip-btn[aria-pressed="true"] { border-color: var(--ink); background: var(--u-fill); }
 .protect-app__body { display: grid; gap: 14px; align-content: start; padding: 14px 16px 20px; }
 .protect-app__hint { font-size: 13px; line-height: 20px; color: var(--u-muted, var(--muted)); }
 .protect-app__state { padding: 24px 0; color: var(--u-muted, var(--muted)); }
 .protect-app__source--recorded { padding: 2px 8px; border-radius: 6px; background: color-mix(in oklab, var(--accent) 40%, var(--u-bg)); color: var(--ink); }
-.textlink {
-  padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer;
-  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
-}
-.textlink:hover { text-decoration-thickness: 2px; }
 /* the wallet's SOL perps: one row each, the picked one marked like the board's spot row */
 .pos-list { display: grid; border: 1px solid var(--u-line); border-radius: 10px; overflow: hidden; }
 .pos-list__head, .pos-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 14px; }
@@ -314,10 +323,10 @@ main > section.app-page { --h: 1; }
 .pos-facts { display: grid; gap: 10px; }
 .ticket .field__label { font-size: 13px; font-weight: 500; color: var(--u-muted, var(--muted)); }
 .ticket .shot__steps { margin: 0; }
-@media (max-width: 1279px) { .protect-app.fill { flex: 1 0 auto; } }
 @media (max-width: 639px) {
-  .lookup-bar { flex-direction: row; }
+  .lookup-bar { flex-direction: column; align-items: stretch; }
   .lookup-bar input, .lookup-bar .btn { min-height: 44px; }
+  .chip-btn { min-height: 44px; }
   .pos-row { min-height: 56px; }
 }
 

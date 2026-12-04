@@ -18,7 +18,7 @@ export default function ProtectPage() {
         <div className="wrap">
           <div className="grid">
             <h1 id="protect-h" className="span-5 page-title">
-              Liquidation cover for Phoenix perps
+              Liquidation cover for Phoenix SOL perps
             </h1>
             <div className="span-6 start-7 chapter-text">
               <p className="t-lead muted">

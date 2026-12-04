@@ -8,7 +8,8 @@ import { useAccountState } from '@/hooks/use-account';
 import { type Board, chainNow } from '@/hooks/use-board';
 import { price, until, usd, when } from '@/lib/format';
 
-export function Positions({ board, nowSeconds }: { board: Board; nowSeconds: number }) {
+/** `label`: the title as a label, for a window under a page's h1 (Protect), where an h3 would skip a level. */
+export function Positions({ board, nowSeconds, label = false }: { board: Board; nowSeconds: number; label?: boolean }) {
   const account = useAccountState();
   if (!account.connected || !account.data || account.data.positions.length === 0) return null;
 
@@ -22,7 +23,15 @@ export function Positions({ board, nowSeconds }: { board: Board; nowSeconds: num
 
   return (
     <section className="mine" aria-labelledby="mine-h">
-      <h3 id="mine-h" className="mine__title">Your open positions</h3>
+      {label ? (
+        <p id="mine-h" className="mine__title">
+          Your open positions
+        </p>
+      ) : (
+        <h3 id="mine-h" className="mine__title">
+          Your open positions
+        </h3>
+      )}
       <ul className="mine__list">
         {rows.map(({ p, m }) => {
           const market = m!;

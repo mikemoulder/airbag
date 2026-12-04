@@ -102,8 +102,8 @@ export function Protect() {
 
       <div className="app__pane app__pane--list">
         <form className="app__tools lookup-bar" onSubmit={lookUp}>
-          <label htmlFor="p-wallet" className="sr-only">
-            Phoenix wallet
+          <label htmlFor="p-wallet" className="lookup-bar__label">
+            Wallet
           </label>
           <input
             id="p-wallet"
@@ -114,43 +114,36 @@ export function Protect() {
             autoComplete="off"
           />
           <button type="submit" className="btn btn--secondary">
-            Look up
+            Find positions
           </button>
         </form>
 
         <div className="protect-app__body">
-          {typedError && <p className="ticket__problem">{typedError}</p>}
+          <div role="status" aria-live="polite" className="protect-app__status">
+            {typedError && <p className="ticket__problem">{typedError}</p>}
+          </div>
           <p className="protect-app__hint">
-            {sample ? (
-              <>
-                Showing a public Phoenix trader, {short(wallet!)}. Positions are public: look up any wallet{mine ? '' : ', or connect yours'}.
-              </>
-            ) : wallet && wallet === mine ? (
-              <>Showing your connected wallet, {short(wallet)}.</>
-            ) : wallet ? (
-              <>
-                Showing {short(wallet)}.
-                {mine && (
-                  <>
-                    {' '}
-                    <button type="button" className="textlink" onClick={() => pick(mine)}>
-                      Back to your wallet
-                    </button>
-                    .
-                  </>
-                )}
-              </>
-            ) : null}{' '}
-            Public traders (their positions change):{' '}
-            <button type="button" className="textlink mono" onClick={() => pick(SAMPLE_WALLETS[0])}>
-              {short(SAMPLE_WALLETS[0])}
-            </button>
-            ,{' '}
-            <button type="button" className="textlink mono" onClick={() => pick(SAMPLE_WALLETS[1])}>
-              {short(SAMPLE_WALLETS[1])}
-            </button>
-            .
+            {sample
+              ? `Showing a public Phoenix trader, ${short(wallet!)}. Positions are public: look up any wallet${mine ? '' : ', or connect yours'}.`
+              : wallet && wallet === mine
+                ? `Showing your connected wallet, ${short(wallet)}.`
+                : wallet
+                  ? `Showing ${short(wallet)}.`
+                  : ''}
           </p>
+          <div className="protect-app__samples" role="group" aria-label="Wallets to look up">
+            <span className="protect-app__hint">Public traders, positions change:</span>
+            {SAMPLE_WALLETS.map((w) => (
+              <button key={w} type="button" className="chip-btn mono" aria-pressed={wallet === w} onClick={() => pick(w)}>
+                {short(w)}
+              </button>
+            ))}
+            {mine && wallet !== mine && (
+              <button type="button" className="chip-btn" onClick={() => pick(mine)}>
+                Your wallet
+              </button>
+            )}
+          </div>
 
           {!shown ? (
             <p className="protect-app__state">
@@ -208,18 +201,18 @@ export function Protect() {
         ) : picked && picked.status !== 'found' ? (
           <section className="ticket" aria-labelledby="cover-none-h">
             <div className="ticket__head">
-              <h3 id="cover-none-h" className="ticket__title">
+              <p id="cover-none-h" className="ticket__title">
                 No cover for this position
-              </h3>
+              </p>
             </div>
             <p className="ticket__note">{STATUS_TEXT[picked.status]}</p>
           </section>
         ) : (
           <section className="ticket" aria-labelledby="cover-how-h">
             <div className="ticket__head">
-              <h3 id="cover-how-h" className="ticket__title">
+              <p id="cover-how-h" className="ticket__title">
                 How the cover pays
-              </h3>
+              </p>
               <span className="ui-meta">One Yes at the liquidation price</span>
             </div>
             <ol className="shot__steps">
@@ -238,7 +231,7 @@ export function Protect() {
             </ol>
           </section>
         )}
-        {board && <Positions board={board} nowSeconds={nowSeconds} />}
+        {board && <Positions board={board} nowSeconds={nowSeconds} label />}
       </div>
     </div>
   );
