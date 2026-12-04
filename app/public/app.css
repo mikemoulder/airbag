@@ -377,7 +377,7 @@ main > section.app-page { --h: 1; }
 .booktable { width: 100%; border-collapse: collapse; font-size: 13px; }
 .booktable th { text-align: left; font-weight: 500; color: var(--u-muted, var(--muted)); padding: 6px 12px 6px 0; border-bottom: 1px solid var(--u-line, var(--line)); }
 .booktable td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--u-line, var(--line)); font-variant-numeric: tabular-nums; }
-.app--single.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; margin-top: 0; }
+.app--single.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
 /* the vault's numbers as a strip across the window, under its bar: both panes keep their height */
 .app__strip {
   grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); align-items: center; gap: 24px;
