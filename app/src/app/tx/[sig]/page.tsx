@@ -70,36 +70,105 @@ export default async function ReceiptPage({ params }: { params: Promise<{ sig: s
     if (m && !markets.has(m)) markets.set(m, await marketOf(m, events));
   }
 
+  const headline =
+    events.length === 0 ? 'No Airbag events in this transaction' : [...new Set(events.map((e) => HEADLINE[e.name]))].join(', then ');
+  const compute = tx.meta?.computeUnitsConsumed;
+
+  // The heading row (what the transaction did), then the board's window: the transaction's facts
+  // on the left, each decoded event on the right.
   return (
     <main id="top">
-      <section className="section app-section" aria-labelledby="receipt-h">
+      <section className="section app-page" id="receipt" aria-labelledby="receipt-h">
         <div className="wrap">
-          <p className="t-label muted">Receipt</p>
-          <h1 id="receipt-h" className="page-title receipt__title">
-            {events.length === 0 ? 'No Airbag events in this transaction' : [...new Set(events.map((e) => HEADLINE[e.name]))].join(', then ')}
-          </h1>
-          <dl className="receipt__facts">
-            <div><dt>Signature</dt><dd className="mono"><a className="link" href={explorerTx(sig)} target="_blank" rel="noreferrer">{short(sig)}</a></dd></div>
-            <div><dt>Landed</dt><dd>{blockTime ? utc(blockTime) : 'unknown'}</dd></div>
-            <div><dt>Slot</dt><dd className="mono">{String(tx.slot)}</dd></div>
-            <div><dt>Compute</dt><dd className="mono">{tx.meta?.computeUnitsConsumed !== undefined ? `${Number(tx.meta.computeUnitsConsumed).toLocaleString('en-US')} CU` : 'n/a'}</dd></div>
-            <div><dt>Format</dt><dd>{tx.version === 'legacy' ? 'legacy' : `v${tx.version}`} transaction</dd></div>
-          </dl>
-
-          <ol className="receipt__events">
-            {events.map((e, i) => (
-              <li key={i} className="receipt__event">
-                <EventBlock e={e} markets={markets} blockTime={blockTime} />
-              </li>
-            ))}
-          </ol>
-          <p className="t-small muted receipt__note">
-            Events are read from the program&rsquo;s self-calls in this transaction, which only its event authority can sign, so
-            no other program can forge one.
-          </p>
+          <div className="grid">
+            <h1 id="receipt-h" className="span-6 page-title receipt__title">
+              {headline}
+            </h1>
+            <div className="span-5 start-8 chapter-text">
+              <p className="t-lead muted">
+                One Solana devnet transaction, decoded from the Airbag program&rsquo;s own events. Nothing here comes from a database:
+                it is read from the chain.
+              </p>
+              <a className="link" href={explorerTx(sig)} target="_blank" rel="noreferrer">
+                See it on the explorer
+              </a>
+            </div>
+          </div>
+          <div className="ui app receipt-app fill">
+            <AppBar meta={`Signature ${short(sig)}`} />
+            <div className="app__pane app__pane--list">
+              <section className="ticket" aria-labelledby="tx-h">
+                <div className="ticket__head">
+                  <p id="tx-h" className="ticket__title">
+                    The transaction
+                  </p>
+                  <span className="ui-meta">Confirmed on Solana devnet</span>
+                </div>
+                <dl className="ticket__terms receipt__facts">
+                  <div>
+                    <dt>Signature</dt>
+                    <dd className="mono">{short(sig)}</dd>
+                  </div>
+                  <div>
+                    <dt>Landed</dt>
+                    <dd className="mono">{blockTime ? utc(blockTime) : 'unknown'}</dd>
+                  </div>
+                  <div>
+                    <dt>Slot</dt>
+                    <dd className="mono">{String(tx.slot)}</dd>
+                  </div>
+                  <div>
+                    <dt>Compute</dt>
+                    <dd className="mono">{compute !== undefined ? `${Number(compute).toLocaleString('en-US')} CU` : 'n/a'}</dd>
+                  </div>
+                  <div>
+                    <dt>Format</dt>
+                    <dd className="mono">{tx.version === 'legacy' ? 'legacy' : `v${tx.version}`}</dd>
+                  </div>
+                  <div>
+                    <dt>Airbag events</dt>
+                    <dd className="mono">{events.length}</dd>
+                  </div>
+                </dl>
+                <p className="ticket__note">
+                  Events are read from the program&rsquo;s self-calls in this transaction, which only its event authority can sign, so
+                  no other program can forge one.
+                </p>
+              </section>
+            </div>
+            <div className="app__pane app__pane--open">
+              {events.length === 0 ? (
+                <section className="ticket">
+                  <p className="ticket__note">This transaction did not call the Airbag program, or it emitted nothing.</p>
+                </section>
+              ) : (
+                events.map((e, i) => (
+                  <section key={i} className="ticket receipt__event">
+                    <EventBlock e={e} markets={markets} blockTime={blockTime} />
+                  </section>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       </section>
     </main>
+  );
+}
+
+function AppBar({ meta }: { meta?: string }) {
+  return (
+    <div className="app__bar">
+      <span className="ui-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="ui-title">Airbag</span>
+      <span className="ui-meta">Receipt</span>
+      <span className="ui-spacer" />
+      {meta && <span className="ui-meta">{meta}</span>}
+    </div>
   );
 }
 
@@ -111,14 +180,14 @@ function EventBlock({ e, markets, blockTime }: { e: DecodedEvent; markets: Map<s
       const lag = blockTime === null ? null : blockTime - Number(d.publishTime);
       return (
         <>
-          <h2 className="receipt__h">Touch proven: {marketText(m, d.market)}</h2>
+          <p className="receipt__h">Touch proven: {marketText(m, d.market)}</p>
           <p className="t-body">
             Pyth&rsquo;s signed price showed SOL at <strong className="mono">${priceToNumber(d.price, d.exponent).toFixed(4)}</strong>
             {' '}(&plusmn;${priceToNumber(d.conf, d.exponent).toFixed(4)}) at {utc(d.publishTime)}
             {m ? `, ${m.direction === Direction.Up ? 'at or above' : 'at or below'} ${price(m.level)}` : ''}.
             {lag !== null ? ` The proof landed ${lag} s after Pyth published it.` : ''}
           </p>
-          <h3 className="receipt__sub">What the program checked before paying</h3>
+          <p className="receipt__sub">What the program checked before paying</p>
           <ul className="receipt__checks">
             <li>The price account <a className="link mono" href={explorerAddress(d.priceAccount)} target="_blank" rel="noreferrer">{short(d.priceAccount)}</a> is owned by Pyth&rsquo;s receiver program ({short(PYTH_RECEIVER)}) and is a PriceUpdateV2.</li>
             <li>Its verification level is Full: Wormhole checked a quorum of guardian signatures on the update, not just some of them.</li>
@@ -134,7 +203,7 @@ function EventBlock({ e, markets, blockTime }: { e: DecodedEvent; markets: Map<s
       const d = e.data;
       return (
         <>
-          <h2 className="receipt__h">Earlier touch proven: {marketText(markets.get(d.market) ?? null, d.market)}</h2>
+          <p className="receipt__h">Earlier touch proven: {marketText(markets.get(d.market) ?? null, d.market)}</p>
           <p className="t-body">A Pyth price published at {utc(d.publishTime)} replaced the proof from {utc(d.replacedTouchTime)}. The earliest proven touch always wins.</p>
         </>
       );
@@ -143,7 +212,7 @@ function EventBlock({ e, markets, blockTime }: { e: DecodedEvent; markets: Map<s
       const d = e.data;
       return (
         <>
-          <h2 className="receipt__h">{d.paid > 0n ? `Paid ${usd(d.paid)}` : 'Position closed'}{d.refunded > 0n ? `, refunded ${usd(d.refunded)}` : ''}</h2>
+          <p className="receipt__h">{d.paid > 0n ? `Paid ${usd(d.paid)}` : 'Position closed'}{d.refunded > 0n ? `, refunded ${usd(d.refunded)}` : ''}</p>
           <p className="t-body">To {short(d.holder)} for {marketText(markets.get(d.market) ?? null, d.market)}. Sent by {short(d.claimedBy)}: anyone may push a payout; the USDC always goes to the holder.</p>
         </>
       );
@@ -152,7 +221,7 @@ function EventBlock({ e, markets, blockTime }: { e: DecodedEvent; markets: Map<s
       const d = e.data;
       return (
         <>
-          <h2 className="receipt__h">Ended untouched: No wins</h2>
+          <p className="receipt__h">Ended untouched: No wins</p>
           <p className="t-body">{marketText(markets.get(d.market) ?? null, d.market)}. Resolved at {utc(d.resolvedAt)}, after the deadline and its grace period for late proofs. Settled by {short(d.settler)}, tip {usd(d.tip)}.</p>
         </>
       );
@@ -161,7 +230,7 @@ function EventBlock({ e, markets, blockTime }: { e: DecodedEvent; markets: Map<s
       const d = e.data;
       return (
         <>
-          <h2 className="receipt__h">Bought {d.side === Side.Yes ? 'Yes' : 'No'}: {marketText(markets.get(d.market) ?? null, d.market)}</h2>
+          <p className="receipt__h">Bought {d.side === Side.Yes ? 'Yes' : 'No'}: {marketText(markets.get(d.market) ?? null, d.market)}</p>
           <p className="t-body">
             {usd(d.shares)} of payout for {usd(d.cost)} ({(math.toNumber(d.unitPrice) * 100).toFixed(2)}&cent; per $1), at a{' '}
             {(math.toNumber(d.probability) * 100).toFixed(2)}% touch probability with SOL at {price(d.spot, -8, 4)} (Pyth, {utc(d.spotTime)}).
@@ -174,7 +243,7 @@ function EventBlock({ e, markets, blockTime }: { e: DecodedEvent; markets: Map<s
       const d = e.data;
       return (
         <>
-          <h2 className="receipt__h">Market opened</h2>
+          <p className="receipt__h">Market opened</p>
           <p className="t-body">{marketText(d, d.market)}, with SOL at {price(d.priceAtOpen, -8, 4)}. Opened by {short(d.creator)}.</p>
           <p className="t-small"><Link className="link" href={`/market/${d.market}`}>Open the market</Link></p>
         </>
@@ -184,24 +253,39 @@ function EventBlock({ e, markets, blockTime }: { e: DecodedEvent; markets: Map<s
     case 'LiquidityRemoved':
       return (
         <>
-          <h2 className="receipt__h">{e.name === 'LiquidityAdded' ? 'Added to the pool' : 'Taken out of the pool'}: {usd(e.data.amount)}</h2>
+          <p className="receipt__h">{e.name === 'LiquidityAdded' ? 'Added to the pool' : 'Taken out of the pool'}: {usd(e.data.amount)}</p>
           <p className="t-body">By {short(e.data.provider)}. Pool value before: {usd(e.data.navBefore)}.</p>
         </>
       );
     case 'VolatilitySet':
-      return <h2 className="receipt__h">Volatility set to {(e.data.sigmaBps / 100).toFixed(1)}% by {short(e.data.setBy)}</h2>;
+      return <p className="receipt__h">Volatility set to {(e.data.sigmaBps / 100).toFixed(1)}% by {short(e.data.setBy)}</p>;
     default:
-      return <h2 className="receipt__h">{e.name}</h2>;
+      return <p className="receipt__h">{e.name}</p>;
   }
 }
 
 function Shell({ title, lead }: { title: string; lead: string }) {
   return (
     <main id="top">
-      <section className="section app-section">
+      <section className="section app-page" id="receipt" aria-labelledby="receipt-h">
         <div className="wrap">
-          <h1 className="page-title">{title}</h1>
-          <p className="t-lead page-lead">{lead}</p>
+          <div className="grid">
+            <h1 id="receipt-h" className="span-6 page-title receipt__title">
+              {title}
+            </h1>
+            <div className="span-5 start-8 chapter-text">
+              <p className="t-lead muted">{lead}</p>
+              <Link className="link" href="/activity">
+                See recent activity
+              </Link>
+            </div>
+          </div>
+          <div className="ui app app--single receipt-app fill">
+            <AppBar />
+            <div className="app__wait">
+              <p className="muted">{lead}</p>
+            </div>
+          </div>
         </div>
       </section>
     </main>
