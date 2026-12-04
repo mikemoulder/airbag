@@ -9,6 +9,7 @@
 //
 //   npm run e2e:browser -- [--base http://localhost:3000] [--deadline 7d] [--side yes|no]
 //   npm run e2e:browser -- --page protect
+//   npm run e2e:browser -- --reject    the wallet declines the buy; the app must say so
 //
 // Needs the app running (npm run app) and Chrome (CHROME_PATH, or a standard install).
 // The test key (BROWSER_TEST_KEYPAIR_PATH, default ~/.config/solana/airbag-browser-test.json)
@@ -36,6 +37,7 @@ const BASE = flag('base', 'http://localhost:3000').replace(/\/$/, '');
 const DEADLINE = flag('deadline', '7d');
 const SIDE = flag('side', 'yes') === 'no' ? 'No' : 'Yes';
 const PROTECT = flag('page', 'markets') === 'protect';
+const REJECT = args.includes('--reject');
 const RPC = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
 const KEY_PATH = home(process.env.BROWSER_TEST_KEYPAIR_PATH || '~/.config/solana/airbag-browser-test.json');
 const WALLET_NAME = 'Airbag Browser Test';
@@ -94,8 +96,9 @@ function walletScript(pkcs8: Buffer, publicKey: Buffer, address: string): string
   const chains = ['solana:devnet'];
   const account = Object.freeze({ address: ${JSON.stringify(address)}, publicKey, chains, features: ['solana:signTransaction'], label: 'Browser test' });
   const shortVec = (b, at) => { let value = 0, size = 0; for (;;) { const x = b[at + size]; value |= (x & 0x7f) << (7 * size); size += 1; if (!(x & 0x80)) return [value, size]; } };
-  window.__airbagWallet = { signed: 0, versions: [] };
+  window.__airbagWallet = { signed: 0, versions: [], reject: false };
   async function sign(wire) {
+    if (window.__airbagWallet.reject) throw Object.assign(new Error('User rejected the request.'), { code: 4001 });
     const [count, n] = shortVec(wire, 0);
     const message = wire.subarray(n + 64 * count);
     const versioned = (message[0] & 0x80) !== 0;
@@ -328,35 +331,43 @@ try {
     'a ready buy button',
     `(() => { const b = document.querySelector('.ticket__buy'); return b && !b.disabled && / for \\$/.test(b.textContent) ? b.textContent : null; })()`,
   );
+  if (REJECT) await evaluate('window.__airbagWallet.reject = true');
   const clicked = Date.now();
   await click('the buy button', `document.querySelector('.ticket__buy')`);
-  log(`clicked "${buyLabel}"`);
+  log(`clicked "${buyLabel}"${REJECT ? ', and the wallet will decline' : ''}`);
   const outcome = await waitFor<string>(
     'the buy to land',
     `(() => { const s = document.querySelector('.ticket__status'); const err = s?.querySelector('.ticket__problem'); if (err) return 'error:' + err.textContent; return s?.querySelector('a[href^="/tx/"]')?.getAttribute('href') ?? null; })()`,
     120_000,
   );
-  if (outcome.startsWith('error:')) throw new Error(`buy failed: ${outcome.slice(6)}`);
-  const signature = signatureIn(outcome);
-  const wallet = await evaluate<{ signed: number; versions: unknown[] }>('window.__airbagWallet');
-  log(`bought: ${signature}, confirmed ${((Date.now() - clicked) / 1000).toFixed(1)} s after the click`);
-  log(`the wallet signed ${wallet.signed} transaction(s), message versions ${JSON.stringify(wallet.versions)}`);
+  if (REJECT) {
+    // A declined request must end with the app's plain explanation and nothing signed.
+    const said = outcome.startsWith('error:') ? outcome.slice(6) : `a receipt link, ${outcome}`;
+    if (!/declined it in your wallet\. Nothing was sent/.test(said)) throw new Error(`after a decline the app showed ${said}`);
+    log(`declined in the wallet; the app said "${said}"`);
+  } else {
+    if (outcome.startsWith('error:')) throw new Error(`buy failed: ${outcome.slice(6)}`);
+    const signature = signatureIn(outcome);
+    const wallet = await evaluate<{ signed: number; versions: unknown[] }>('window.__airbagWallet');
+    log(`bought: ${signature}, confirmed ${((Date.now() - clicked) / 1000).toFixed(1)} s after the click`);
+    log(`the wallet signed ${wallet.signed} transaction(s), message versions ${JSON.stringify(wallet.versions)}`);
 
-  // The receipt is rendered on the server from the chain; if its RPC has not seen the
-  // transaction yet, the page says so and a reload a few seconds later finds it.
-  await cdp('Page.navigate', { url: `${BASE}${outcome}` });
-  let receipt: string | null = null;
-  for (let attempt = 0; attempt < 6 && receipt === null; attempt++) {
-    const heading = await waitFor<string>('the receipt', `document.querySelector('main h1')?.textContent || null`, 60_000);
-    if (/bought/i.test(heading)) receipt = heading;
-    else if (/not found yet/i.test(heading)) {
-      await sleep(3_000);
-      await cdp('Page.reload');
-      await sleep(1_000);
-    } else throw new Error(`the receipt says "${heading}"`);
+    // The receipt is rendered on the server from the chain; if its RPC has not seen the
+    // transaction yet, the page says so and a reload a few seconds later finds it.
+    await cdp('Page.navigate', { url: `${BASE}${outcome}` });
+    let receipt: string | null = null;
+    for (let attempt = 0; attempt < 6 && receipt === null; attempt++) {
+      const heading = await waitFor<string>('the receipt', `document.querySelector('main h1')?.textContent || null`, 60_000);
+      if (/bought/i.test(heading)) receipt = heading;
+      else if (/not found yet/i.test(heading)) {
+        await sleep(3_000);
+        await cdp('Page.reload');
+        await sleep(1_000);
+      } else throw new Error(`the receipt says "${heading}"`);
+    }
+    if (receipt === null) throw new Error('the receipt page never found the transaction');
+    log(`receipt page: "${receipt}"`);
   }
-  if (receipt === null) throw new Error('the receipt page never found the transaction');
-  log(`receipt page: "${receipt}"`);
 } catch (error) {
   exitCode = 1;
   console.error(`FAILED: ${error instanceof Error ? error.message : String(error)}`);

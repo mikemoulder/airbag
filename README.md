@@ -226,7 +226,7 @@ Tests, all passing on Dec 4:
 | TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk | 28 | `npm test -w @airbag/client` |
 | Keeper: duty planning, volatility, a replay of real prices | 13 | `npm test -w @airbag/keeper` |
 | App: Protect's cover rules | 6 | `npm test -w @airbag/app` |
-| Browser on devnet: connect a wallet, take test USDC, buy from the board or Protect, open the receipt | end to end | `npm run e2e:browser [-- --page protect]` |
+| Browser on devnet: connect a wallet, take test USDC, buy from the board or Protect, open the receipt, or decline in the wallet | end to end | `npm run e2e:browser [-- --page protect \| --reject]` |
 
 ## Quick start
 
