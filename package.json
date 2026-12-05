@@ -16,6 +16,7 @@
     "trade": "tsx scripts/trade.ts",
     "receipt": "tsx scripts/receipt.ts",
     "e2e:browser": "tsx scripts/browser-buy.ts",
+    "e2e:surfpool": "tsx scripts/surfpool-e2e.ts",
     "app": "npm run dev -w @airbag/app"
   },
   "engines": {

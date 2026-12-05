@@ -3,6 +3,8 @@
 
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const envFile = new URL('../../.env', import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -12,6 +14,10 @@ const num = (key: string, fallback: number) => {
   const value = Number(process.env[key]);
   return Number.isFinite(value) && value > 0 ? value : fallback;
 };
+
+const stateDir = process.env.KEEPER_STATE_DIR
+  ? pathToFileURL(`${path.resolve(home(process.env.KEEPER_STATE_DIR))}/`)
+  : new URL('../.state/', import.meta.url);
 
 export const config = {
   rpcUrl: process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com',
@@ -31,6 +37,8 @@ export const config = {
   volHalfLifeSecs: num('KEEPER_VOL_HALF_LIFE_SECS', 10_800),
   /** Annualized volatility to start from when no saved estimate exists (0.65 = 65%); else the on-chain value. */
   volSeed: num('KEEPER_VOL_SEED', 0) || null,
-  metricsPath: new URL('../.state/metrics.json', import.meta.url),
-  volStatePath: new URL('../.state/volatility.json', import.meta.url),
+  /** Where the keeper keeps what it learned. A second keeper on another network (the
+   * Surfpool test) points this elsewhere so it never overwrites the devnet keeper's. */
+  metricsPath: new URL('metrics.json', stateDir),
+  volStatePath: new URL('volatility.json', stateDir),
 };

@@ -69,6 +69,7 @@ same transaction as their buy.
 | Solana transaction v1 (SIMD-0385) with `@solana/kit` 8 | Every transaction the app, the keeper and the scripts send. Wallets that cannot sign v1 get a v0 transaction | [`app/src/hooks/use-send.ts`](app/src/hooks/use-send.ts) |
 | Anchor 1.2.2 and Codama | The program, and the TypeScript client generated from its IDL | [`programs/airbag`](programs/airbag), [`clients/airbag`](clients/airbag) |
 | LiteSVM 0.18.3 | Runs the exact SBPF v3 binary we deploy, in 29 program tests | [`programs/airbag/tests/program`](programs/airbag/tests/program) |
+| Surfpool 1.9.0 | Forks devnet with the deployed program, the pool and Pyth's account, rewrites the price, moves the clock, and runs the real keeper through a market's whole life | [`scripts/surfpool-e2e.ts`](scripts/surfpool-e2e.ts) |
 
 ### Pyth
 
@@ -224,7 +225,7 @@ Real transactions on devnet, Dec 3 to 5, 2026 (explorer links):
 Times are block times, to the second, as the explorer shows them. Each proof carries the
 Pyth publish time it used in its event, and `npm run receipt -- <signature>` prints both.
 
-Tests, all passing on Dec 4:
+Tests, all passing on Dec 4 and 5:
 
 | Suite | Tests | Run |
 |---|---|---|
@@ -233,6 +234,7 @@ Tests, all passing on Dec 4:
 | TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk | 28 | `npm test -w @airbag/client` |
 | Keeper: duty planning, volatility, a replay of real prices | 13 | `npm test -w @airbag/keeper` |
 | App: Protect's cover rules, the server's retries on a rate-limited node | 12 | `npm test -w @airbag/app` |
+| A devnet fork in Surfpool: two buys, the real keeper with a key made on the spot, a rewritten Pyth price proven as a touch, a clock jump, the Yes payout, the No resolution and its payout, the backing invariant after every step | end to end, about 18 s | `npm run e2e:surfpool` |
 | Browser on devnet: connect a wallet, take test USDC, buy from the board or Protect, open the receipt, or decline in the wallet | end to end | `npm run e2e:browser [-- --page protect \| --reject]` |
 
 ## Quick start
@@ -312,10 +314,11 @@ other than SOL, and mainnet.
 Pyth price with an earliest-proof challenge; Protect from live Phoenix positions; LP
 deposits and withdrawals at net asset value; a keeper that proves, resolves, pays and sets
 volatility; the web app with receipts for every transaction; a browser test of the buy and
-Protect paths; a backtest of October 2025.
+Protect paths; a Surfpool run of a market's whole life against a cloned Pyth account; a
+backtest of October 2025.
 
 **Next:** the deployed app; Hermes updates posted by the keeper for sub-second touches; a
-Surfpool run against a cloned Pyth account; a volatility term structure and a tail floor,
+volatility term structure and a tail floor,
 fitted on data outside October and scored by the same backtest.
 
 **Vision, not built:** cover for any venue's liquidation prices, more assets, a Phoenix trade
@@ -330,7 +333,8 @@ clients/airbag/       the Codama client, the math port, the Pyth reader, events,
 keeper/               proves touches, resolves expiries, pushes payouts, sets volatility;
                       the volatility measurements and the October 2025 backtest
 app/                  Next.js: Markets, market pages, Protect, Pool, Activity, receipts
-scripts/              devnet setup, a command-line trade, a receipt printer, codegen
+scripts/              devnet setup, a command-line trade, a receipt printer, codegen,
+                      the browser test and the Surfpool run
 docs/                 the architecture: design, invariants and measurements
 design/               the day-one product explainer and interface mockups
 assets/screenshots/   the images in this README
