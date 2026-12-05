@@ -185,7 +185,11 @@ From a buy to a payout, with times measured on devnet on Dec 3:
   half an hour of returns rather than a whole window, and prices the program would refuse
   for settlement are skipped. `npm run measure:vol -w @airbag/keeper` reproduces every
   number from the [recorded prices](keeper/fixtures/sol-usd-devnet-2026-12-04.csv)
-  ([`volatility.ts`](keeper/src/volatility.ts)).
+  ([`volatility.ts`](keeper/src/volatility.ts)). Live, from Dec 4 to 5, SOL fell from
+  $67 to $56 with 5-minute candles of -8% and -6%. The keeper, reading only Pyth, moved
+  the on-chain volatility from 82.5% to 277% and back down in 18 updates; at 11:46 UTC on
+  Dec 5 its estimate read 246%, against 266% realized in Coinbase's 5-minute candles over
+  the same 25 hours.
 - **Backtested through October 2025, the month of Oct 10.** The pool's pricing and the
   keeper's estimator and update policy, replayed minute by minute over 7,812 markets
   (a 1-hour ladder every hour, a 1-day ladder every midnight), with minute highs and lows
@@ -201,7 +205,7 @@ From a buy to a payout, with times measured on devnet on Dec 3:
 
 ## Evidence
 
-Real transactions on devnet, Dec 3 and 4, 2026 (explorer links):
+Real transactions on devnet, Dec 3 to 5, 2026 (explorer links):
 
 | What | Transaction | Measured |
 |---|---|---|
@@ -211,6 +215,9 @@ Real transactions on devnet, Dec 3 and 4, 2026 (explorer links):
 | $30 paid to its Yes holder | [25XfT4B2…](https://explorer.solana.com/tx/25XfT4B23btHqMdkKM4vUhaDoCtCvaYgfiaP5ST2vQFwqtC693C7jhtCRdXrryfEUSQxe2HwG77AyF2RCdpqioZ1?cluster=devnet) | 36 s after the proof |
 | Market FBJ3 resolved No (SOL never fell to $66.54) | [5nFFPrPT…](https://explorer.solana.com/tx/5nFFPrPTYa8bTYsFnnQxNwYenhtppGoM5jbuJzVsUvqgPFavaTgUMu1i3Z1DpovcDhu2HJi6WfrKCjYoK98Sm6iv?cluster=devnet) | 12 s after deadline plus grace, 15,133 CU |
 | $40 paid to its No holder | [4UZ5kuJN…](https://explorer.solana.com/tx/4UZ5kuJNjyX4fi4msUsLGcfJswCeDNDvsBCFbCtHBn7VduRwERoJMEMsd99ApgwmsxUYDxhH8HxUPWHGonBchZom?cluster=devnet) | 3 s later |
+| Touch proven by the running keeper overnight, market 7Hqi (Yes if SOL falls to $60.33) | [2pkN7A7L…](https://explorer.solana.com/tx/2pkN7A7LtxPzjeGz794K7WJWWJjwmahebFEx8Y3sboMj9PzfA8aHyheyZgctibZZyiwE2Gpt5gUkEX7BVkVBHySR?cluster=devnet) | Dec 4, 22:25:25, 5 s after Pyth published the price |
+| $100 paid to its Yes holder | [3wry65qj…](https://explorer.solana.com/tx/3wry65qjc3mzb3xmC8BLkNqoJaFmUFanh4KhU5Lqwkfj2vZ7QHXNDHUQf7FRMT9h7xJGiKWGWsVUCVGVGnT8RH7w?cluster=devnet) | 33 s after the proof |
+| Volatility raised during the drop: the keeper sets SOL's to 277% | [4fZYS88n…](https://explorer.solana.com/tx/4fZYS88nwfkDyqtbZeXCz19NFp7XNURu2QiCZpcvv8vuv5LS9zz91G1mgc47RcuaDLtZ6bZjcTZTPCPifdjHjxE?cluster=devnet) | Dec 4, 22:58:10, 8,271 CU |
 | Bought from the browser: the app's buy flow, signed as v0 by a Wallet Standard wallet, opening market 7EGN in the same transaction | [yY3iJ4uy…](https://explorer.solana.com/tx/yY3iJ4uyuyatz9UVbq6M6nMu3yncF1PnWgKy1QxT4w6oDSvN1nrNMqBFWczivq2s67m53GHDKaHnCNKkjrffnfa?cluster=devnet) | Dec 4, confirmed 0.8 s after the click, 92,449 CU |
 | Protect from the browser: cover for public Phoenix trader ExBB…'s short at its Hawkeye liquidation price, $154.97 | [3QbCyAu2…](https://explorer.solana.com/tx/3QbCyAu21AkWrwzpj8MRpG9EFUQgXuyCn17J8EGUan7Vr65wXrpgGdxvLQk43MgTEvZvmVFQfuDWy1V3gG5V82QH?cluster=devnet) | Dec 4, $830 of cover for $0.42, confirmed 2.3 s after the click |
 
