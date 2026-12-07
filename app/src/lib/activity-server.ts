@@ -97,14 +97,14 @@ export async function recentActivity(account: Address = AIRBAG_PROGRAM_ADDRESS, 
 }
 
 // ---------------------------------------------------------------- all time
-// Usage since launch needs every transaction, not the recent page. One getTransaction per
-// signature does not survive a cold start: a free provider plan allows a burst of about ten,
-// then answers 429 with a Retry-After of seconds (measured: ten reads in 30 ms each, then 4 to
-// 12 s each). So the first read takes history in pages of 100 full transactions through
-// Helius's getTransactionsForAddress (0.74 s a page, measured), and later reads fetch only
-// signatures newer than the last one seen, one by one. On a node without that method every
-// transaction is read one by one, three at a time, and a rate limit or the time budget ends a
-// read with what it has; the next continues. Decoded transactions are shared with the feed.
+// Usage since launch needs every transaction, not the recent page. The first read takes the
+// program's history in pages of 100 full transactions through Helius's
+// getTransactionsForAddress: one request where one getTransaction per signature would be over
+// a hundred (0.72 s for all 118 events on a cold server, measured). Later reads fetch only
+// signatures newer than the last one seen, one by one. On a node without that method, such as
+// public devnet, whose per-IP limit refuses bursts, every transaction is read one by one,
+// three at a time, and a rate limit or the time budget ends a read with what it has; the next
+// continues. Decoded transactions are shared with the feed.
 
 const HISTORY_CAP = 20_000;
 const ALL_FRESH_MS = 20_000;
