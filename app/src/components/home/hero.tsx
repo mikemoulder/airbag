@@ -26,19 +26,19 @@ export function Hero() {
           <div className="hero__c">
             <Link className="pill" href="/activity">
               <span>Live on Solana devnet</span>
-              <span className="muted">See every trade</span>
+              <span className="muted">See recent trades</span>
             </Link>
-            <h1 id="hero-h">Touch markets for SOL traders</h1>
+            <h1 id="hero-h">Trade Yes or No on the SOL price</h1>
             <p className="hero__lead">
-              Pick any price and any deadline from 5 minutes to 7 days. If Pyth&rsquo;s signed SOL price touches it first, each Yes
-              pays $1, usually within a minute.
+              Pick a price and a deadline, from 15 minutes to 7 days. If SOL gets there in time, each Yes share pays $1, sent to
+              your wallet automatically, usually within a minute.
             </p>
             <div className="btn-row">
               <Link className="btn btn--primary" href={MAIN_ACTION_HREF}>
                 {MAIN_ACTION}
               </Link>
               <Link className="btn btn--secondary" href="/protect">
-                Get liquidation cover
+                Protect a Phoenix trade
               </Link>
             </div>
           </div>

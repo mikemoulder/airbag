@@ -28,20 +28,20 @@ require!(
 
 const ITEMS = [
   {
-    q: 'What counts as a touch?',
-    a: 'One Pyth price at or past your level before the deadline. SOL need not stay there.',
+    q: 'What does "reach" mean exactly?',
+    a: 'One Pyth price at or past your level before the deadline is enough. SOL does not have to stay there.',
   },
   {
     q: 'What if SOL never gets there?',
-    a: 'No wins, and each No pays $1 once the deadline passes.',
+    a: 'Then No wins, and each No share pays $1 a couple of minutes after the deadline.',
   },
   {
-    q: 'Does Protect change my Phoenix position?',
-    a: 'No. It only reads it; the cover is a separate Yes.',
+    q: 'Does Protect touch my Phoenix trade?',
+    a: 'No. Airbag only reads your position. The cover is a separate bet that pays if SOL hits your liquidation price.',
   },
   {
-    q: 'Does it run on Solana mainnet?',
-    a: 'Not yet: it runs on devnet, and the wallet menu sends you $1,000 of test USDC.',
+    q: 'Is this real money?',
+    a: 'Not yet. It runs on Solana devnet with test USDC, and the wallet menu gives you $1,000 of it for free.',
   },
 ];
 
@@ -52,7 +52,7 @@ export function Faq() {
         <div className="grid fill">
           <div className="span-5 split-text faq-intro">
             <h2 id="faq-h">Questions</h2>
-            <p className="muted">Each answer is a rule the program enforces.</p>
+            <p className="muted">Every answer here is a rule the program enforces.</p>
             <a className="link" href={explorerAddress(AIRBAG_PROGRAM_ADDRESS)} target="_blank" rel="noreferrer">
               See the program
             </a>

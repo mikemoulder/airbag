@@ -14,10 +14,10 @@ import { useBoard, useNowSeconds } from '@/hooks/use-board';
 import { usd } from '@/lib/format';
 
 const FACTS = [
-  { name: 'Held back for every market', line: 'The larger side, set aside at each trade.' },
-  { name: 'A crash test of open markets', line: 'SOL moved up to 50% either way.' },
-  { name: 'Share price at net value', line: 'The vault less what it owes.' },
-  { name: 'Withdrawals capped by markets', line: 'Only USDC no open market needs.' },
+  { name: 'Payouts locked up front', line: 'Each market’s worst case is set aside at every trade.' },
+  { name: 'A live crash test', line: 'What the pool pays if SOL moves up to 50% either way.' },
+  { name: 'Fair share price', line: 'What the pool holds, minus what it owes.' },
+  { name: 'Safe withdrawals', line: 'You can take out anything open markets don’t need.' },
 ];
 
 export function PoolChapter() {
@@ -35,11 +35,12 @@ export function PoolChapter() {
       <div className="wrap">
         <div className="grid">
           <h2 id="pool-h" className="span-5">
-            One pool backs every market
+            Where the payouts come from
           </h2>
           <div className="span-6 start-7 chapter-text">
             <p className="t-lead muted">
-              Liquidity providers fund one USDC vault that sells every Yes and No. The chart shows what it pays if SOL moves now.
+              Liquidity providers put USDC into one shared pool. It takes the other side of every trade and earns what traders pay.
+              The chart shows what it would pay out if SOL moved right now.
             </p>
             <Link className="link" href="/pool">
               See the pool

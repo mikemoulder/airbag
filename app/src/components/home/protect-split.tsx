@@ -11,18 +11,18 @@ export function ProtectSplit() {
       <div className="wrap">
         <div className="grid fill">
           <div className="span-5 split-text">
-            <h2 id="protect-h">Liquidation cover for Phoenix perps</h2>
+            <h2 id="protect-h">Insurance for your Phoenix trade</h2>
             <p className="t-lead">
-              Enter a wallet and Airbag reads its open Phoenix positions with each one&rsquo;s liquidation price. One click buys
-              Yes at that price, so a touch pays you.
+              Trading SOL with leverage on Phoenix? If SOL hits your liquidation price, Phoenix closes the trade and your margin is
+              gone. Airbag cover pays you back when that happens.
             </p>
             <ul className="split-text__facts">
-              <li>Positions from the Phoenix API</li>
-              <li>Liquidation prices from Hawkeye, Phoenix&rsquo;s own risk view</li>
-              <li>Paid on Pyth&rsquo;s price, whatever happens on Phoenix</li>
+              <li>We find your open SOL trades on Phoenix</li>
+              <li>Phoenix&rsquo;s own risk engine gives the exact liquidation price</li>
+              <li>If SOL hits it before your cover ends, you get paid in USDC</li>
             </ul>
             <Link className="link" href="/protect">
-              Find cover for a wallet
+              Protect a trade
             </Link>
           </div>
           <div
@@ -54,15 +54,15 @@ export function ProtectSplit() {
                     <div className="shot__row">
                       <span className="ui-meta">Liquidation price</span>
                       <b className="mono">$97.16</b>
-                      <span className="ui-chip ui-chip--ink">Hawkeye</span>
+                      <span className="ui-chip ui-chip--ink">from Phoenix</span>
                     </div>
                     <div className="shot__cover">
                       <div className="shot__row">
                         <span className="ui-meta">Cover for 1 day</span>
-                        <b>Yes at $97.16</b>
+                        <b>Pays if SOL hits $97.16</b>
                       </div>
                       <div className="shot__row">
-                        <span className="ui-meta">Pays on a touch</span>
+                        <span className="ui-meta">Payout</span>
                         <b className="mono">$721.00</b>
                       </div>
                       <div className="shot__row">
@@ -71,15 +71,15 @@ export function ProtectSplit() {
                       </div>
                       <span className="ui-btn shot__buy">Buy cover for $0.36</span>
                     </div>
-                    <div className="shot__label ui-meta">How the cover pays</div>
+                    <div className="shot__label ui-meta">If SOL hits your liquidation price</div>
                     <ol className="shot__steps">
                       <li>
                         <span className="shot__dot" />
-                        SOL touches $97.16 on Pyth before the deadline
+                        SOL reaches $97.16 before the cover ends
                       </li>
                       <li>
                         <span className="shot__dot" />
-                        Anyone proves the touch on chain
+                        The price is checked on chain
                       </li>
                       <li>
                         <span className="shot__dot shot__dot--on" />

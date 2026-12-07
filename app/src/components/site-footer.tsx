@@ -24,8 +24,8 @@ export function SiteFooter() {
         <div className="closing__cta close--word">
           <div className="section-head--split">
             <div>
-              <h2 id="close-h">Any SOL price, any deadline</h2>
-              <p className="t-lead">On devnet with test USDC: the wallet menu sends you $1,000 to start.</p>
+              <h2 id="close-h">Ready to make a call on SOL?</h2>
+              <p className="t-lead">It runs on devnet with test USDC. Connect a wallet and get $1,000 to start.</p>
             </div>
             <Link className="btn btn--primary" href={MAIN_ACTION_HREF}>
               {MAIN_ACTION}
@@ -43,7 +43,7 @@ export function SiteFooter() {
                 <Mark />
                 Airbag
               </Link>
-              <p className="footer__lede">Touch markets on SOL, settled by Pyth&rsquo;s signed price.</p>
+              <p className="footer__lede">Yes or No markets on the SOL price, settled by Pyth.</p>
             </div>
             <div className="span-2 footer__col">
               <h3>Markets</h3>

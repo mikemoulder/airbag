@@ -21,16 +21,24 @@ export default function Home() {
         <div className="wrap">
           <div className="grid">
             <h2 id="board-h" className="span-5">
-              Every level and deadline, priced live
+              Pick a price, pick a deadline
             </h2>
-            <div className="span-6 start-7 chapter-text">
-              <p className="t-lead muted">
-                Pick a deadline and a level, or type your own. Each Yes pays $1 if SOL touches it in time.
-              </p>
-              <Link className="link" href="/activity">
-                See every trade
-              </Link>
-            </div>
+            <ol className="span-6 start-7 how" aria-label="How a trade works">
+              <li>
+                <b>1</b>
+                <span>Choose a price SOL might reach and when the market closes.</span>
+              </li>
+              <li>
+                <b>2</b>
+                <span>Buy Yes if you think it gets there, No if you think it won&rsquo;t.</span>
+              </li>
+              <li>
+                <b>3</b>
+                <span>
+                  Each winning share pays $1, straight to your wallet. <Link className="link" href="/activity">See recent trades</Link>
+                </span>
+              </li>
+            </ol>
           </div>
           <Board />
         </div>
@@ -42,10 +50,10 @@ export default function Home() {
       {/* word-highlight: one statement of 12 to 40 words in its own section, one strong word */}
       <section className="section statement" id="backing" data-moment="word-highlight" aria-label="The backing rule">
         <div className="wrap">
-          <p className="t-label">The backing rule</p>
+          <p className="t-label">Why winners always get paid</p>
           <p className="mo-wh__text">
-            Every trade sets aside enough USDC to pay the larger side of its market in full, and the program refuses any trade
-            that would leave <strong>a payout unbacked</strong>.
+            The money for every possible payout is locked before a trade goes through. If the pool could not pay a market in full,
+            the program <strong>refuses the trade</strong>.
           </p>
         </div>
       </section>

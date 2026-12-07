@@ -9,7 +9,7 @@ import { usePathname } from 'next/navigation';
 import { Mark } from './logo';
 import { WalletButton } from './wallet-button';
 
-export const MAIN_ACTION = 'Buy Yes or No';
+export const MAIN_ACTION = 'Start trading';
 export const MAIN_ACTION_HREF = '/#board';
 
 const LINKS = [

@@ -7,11 +7,11 @@ import Link from 'next/link';
 import { PROOF_TX } from '@/lib/links';
 
 const CHECKS = [
-  'Owned by Pyth’s receiver program',
-  'Fully verified through Wormhole',
-  'The SOL/USD feed',
-  'Published inside the market’s window',
-  'Confidence under the pool’s limit',
+  'Written by Pyth',
+  'Signatures verified through Wormhole',
+  'The SOL/USD price',
+  'Inside the market’s time window',
+  'Precise enough to trust',
   'At or below $68.53',
 ];
 
@@ -29,17 +29,17 @@ export function SettleSteps() {
       <div className="wrap">
         <div className="section-head section-head--split">
           <div>
-            <h2 id="settle-h">A touch is settled in 3 steps</h2>
+            <h2 id="settle-h">How a win gets paid</h2>
           </div>
           <Link className="link" href={`/tx/${PROOF_TX}`}>
-            See a real settlement
+            See a real payout
           </Link>
         </div>
         <div className="grid steps">
           <article className="card card--row span-4 m-nolift">
             <span className="step-num">1</span>
-            <h3>Read Pyth&rsquo;s signed price</h3>
-            <p>Pyth posts SOL/USD to Solana, signed by its publishers and verified through Wormhole.</p>
+            <h3>The price comes from Pyth</h3>
+            <p>Pyth publishes the SOL price on Solana, signed by the exchanges and trading firms that supply it.</p>
             <div className="panel" role="img" aria-label="The Pyth update: SOL/USD at $68.5068, plus or minus $0.0294, published 16:48:22 UTC">
               <div className="stage stage--fade-b">
                 <div className="at-rise to-edge fit steps__piece">
@@ -74,8 +74,8 @@ export function SettleSteps() {
           </article>
           <article className="card card--row span-4 m-nolift">
             <span className="step-num">2</span>
-            <h3>Prove the touch on chain</h3>
-            <p>The program checks the owner, the verification, the feed, the time, the confidence and the level.</p>
+            <h3>The program checks it</h3>
+            <p>Before anything is paid, Airbag&rsquo;s program checks that the price is genuine, on time, and really hit the level.</p>
             <div className="panel" role="img" aria-label="Six checks the program runs on the update, all passed">
               <div className="stage stage--fade-b">
                 <div className="at-rise to-edge fit steps__piece">
@@ -100,8 +100,8 @@ export function SettleSteps() {
           </article>
           <article className="card card--row span-4 m-nolift">
             <span className="step-num">3</span>
-            <h3>Pay every Yes holder</h3>
-            <p>Anyone may submit the proof and earn the tip. Payouts follow a 30 second challenge window.</p>
+            <h3>Winners get paid</h3>
+            <p>Anyone can send in the proof for a small tip. Thirty seconds later, every winning wallet is paid.</p>
             <div className="panel" role="img" aria-label="$30.00 paid to the Yes holder at 16:49:01 UTC, 39 seconds after Pyth's price">
               <div className="stage stage--fade-b">
                 <div className="at-rise to-edge fit steps__piece">
