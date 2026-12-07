@@ -25,7 +25,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 
 import { math, roundToTick } from '@airbag/client';
 
-import { RealizedVolatility, nextSigmaBps } from '../src/volatility';
+import { FastUpVolatility, nextSigmaBps } from '../src/volatility';
 
 const FIXTURE = new URL('../fixtures/sol-usd-coinbase-1m-2025-10.csv.gz', import.meta.url);
 const FROM = Date.parse('2025-09-28T00:00:00Z') / 1000; // three days to warm the estimator up
@@ -35,10 +35,12 @@ const HOUR = 3_600;
 const DAY = 86_400;
 
 // The devnet pool's settings: volatility starts at 75% inside bounds of 20% to 300%,
-// and the keeper's estimator uses its configured three-hour half-life.
+// and the keeper's estimator uses its configured half-lives: three hours, and thirty minutes
+// for the fast estimate it takes when that is higher.
 const START_SIGMA_BPS = 7_500;
 const BOUNDS = { minSigmaBps: 2_000, maxSigmaBps: 30_000 };
 const HALF_LIFE_SECS = 10_800;
+const FAST_HALF_LIFE_SECS = 1_800;
 
 // Level offsets from spot, in percent, both directions.
 const HOURLY_OFFSETS = [0.5, 1, 1.5, 2, 3];
@@ -103,7 +105,7 @@ console.log(
 
 // ---------------------------------------------------------------- volatility, minute by minute
 // The pool's volatility in force at each hour boundary, as the keeper would have set it.
-const estimator = new RealizedVolatility(HALF_LIFE_SECS, START_SIGMA_BPS / 10_000);
+const estimator = FastUpVolatility.start(HALF_LIFE_SECS, FAST_HALF_LIFE_SECS, START_SIGMA_BPS / 10_000);
 const asset = { sigmaBps: START_SIGMA_BPS, ...BOUNDS, sigmaUpdatedAt: BigInt(FROM) };
 const sigmaAt = new Map<number, number>();
 const spotAt = new Map<number, number>();

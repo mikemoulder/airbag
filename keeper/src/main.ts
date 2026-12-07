@@ -36,7 +36,7 @@ import { Executor } from './executor';
 import { dollars, log, seconds, short } from './log';
 import { type ObservedPrice, planDuties } from './planner';
 import { watchPrice } from './price';
-import { RealizedVolatility, nextSigmaBps, usablePrice } from './volatility';
+import { FastUpVolatility, nextSigmaBps, usablePrice } from './volatility';
 
 const abort = new AbortController();
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -78,9 +78,9 @@ let latest: ObservedPrice | null = null;
 const volatility = startVolatility();
 
 /** The saved estimate if there is one (a restart keeps what it learned), else a measured seed, else the on-chain value. */
-function startVolatility(): RealizedVolatility {
+function startVolatility(): FastUpVolatility {
   try {
-    const saved = RealizedVolatility.restore(JSON.parse(readFileSync(config.volStatePath, 'utf8')), config.volHalfLifeSecs);
+    const saved = FastUpVolatility.restore(JSON.parse(readFileSync(config.volStatePath, 'utf8')), config.volHalfLifeSecs, config.volFastHalfLifeSecs);
     if (saved) {
       log('keeper', `volatility estimate restored: ${(saved.sigma() * 100).toFixed(1)}% from ${saved.samples} five-minute returns`);
       return saved;
@@ -92,7 +92,7 @@ function startVolatility(): RealizedVolatility {
   if (config.volSeed !== null && seed === null) log('warn', `KEEPER_VOL_SEED ${config.volSeed} ignored: give a fraction, 0.65 for 65%`);
   const start = seed ?? snapshot.asset.sigmaBps / 10_000;
   log('keeper', `volatility estimate starts at ${(start * 100).toFixed(1)}% (${seed !== null ? 'KEEPER_VOL_SEED' : 'on chain'}), worth half an hour of returns`);
-  return new RealizedVolatility(config.volHalfLifeSecs, start);
+  return FastUpVolatility.start(config.volHalfLifeSecs, config.volFastHalfLifeSecs, start);
 }
 
 log('keeper', `${keeper.address} on ${new URL(config.rpcUrl).host}, program ${short(AIRBAG_PROGRAM_ADDRESS)}, pool ${short(addrs.pool)}`);
@@ -199,7 +199,7 @@ function writeMetrics(): void {
   const waiting = [...snapshot.positions.values()].reduce((n, list) => n + list.length, 0);
   log(
     'status',
-    `${open} open markets, ${waiting} positions to close, sigma est ${(volatility.sigma() * 100).toFixed(1)}% (${volatility.samples} five-minute returns) · ` +
+    `${open} open markets, ${waiting} positions to close, sigma est ${(volatility.sigma() * 100).toFixed(1)}% (${volatility.leader()} leads, ${volatility.samples} five-minute returns) · ` +
       `proofs ${s.ok['settle-touch']}/${s.sent['settle-touch']}, expiries ${s.ok['settle-no']}, positions closed ${s.positionsClosed}`,
   );
   mkdirSync(new URL('.', config.metricsPath), { recursive: true });

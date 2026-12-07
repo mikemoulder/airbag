@@ -7,7 +7,7 @@ import { type Address, address } from '@solana/kit';
 import { Direction, type Market, type Position, SOL_USD_FEED_HEX, SOL_USD_FEED_ID } from '@airbag/client';
 
 import { type Book, type ObservedPrice, type Rules, planDuties } from './planner';
-import { RealizedVolatility, SECONDS_PER_YEAR, nextSigmaBps, usablePrice } from './volatility';
+import { FastUpVolatility, RealizedVolatility, SECONDS_PER_YEAR, nextSigmaBps, usablePrice } from './volatility';
 
 const T0 = 1_800_000_000n;
 const RULES: Rules = { assetExponent: -8, maxConfBps: 100, settleGraceSecs: 120, challengeSecs: 30 };
@@ -230,6 +230,83 @@ test('on six hours of real devnet prices, a stale start fades within the hour', 
   // The keeper ran the old design on these prices and logged 118.0% after an hour, 92.1% at the end.
   assert.deepEqual([pct(hour[0]), pct(before.sigma())], [118.0, 92.1]);
   assert.deepEqual([pct(hour[1]), pct(now.sigma())], [96.4, 80.1]);
+});
+
+/** A calm walk, then a burst at three times the volatility, then calm again, continuous in price and time. */
+function regimes(parts: [sigma: number, steps: number][]): { price: number; time: number }[] {
+  const out: { price: number; time: number }[] = [];
+  parts.forEach(([sigma, steps], k) => {
+    const last = out.at(-1);
+    for (const p of walk(sigma, steps, 0, 11 + k)) {
+      out.push({ price: last ? (p.price * last.price) / 68 : p.price, time: last ? last.time + p.time - 1_000 + 32 : p.time });
+    }
+  });
+  return out;
+}
+
+test('fast-up volatility rises within the hour a burst starts, and decays at the slow pace after', () => {
+  const calm = 0.6;
+  const prices = regimes([
+    [calm, 1_350], // 12 hours calm
+    [calm * 3, 113], // one hour at three times the volatility
+    [calm, 900], // 8 hours calm
+  ]);
+  const slow = new RealizedVolatility(10_800, calm);
+  const up = FastUpVolatility.start(10_800, 1_800, calm);
+  let atBurstEnd: [number, number] = [0, 0];
+  let leaderAtBurstEnd = '';
+  prices.forEach((p, i) => {
+    slow.observe(p.price, p.time);
+    up.observe(p.price, p.time);
+    if (i === 1_350 + 113 - 1) {
+      atBurstEnd = [slow.sigma(), up.sigma()];
+      leaderAtBurstEnd = up.leader();
+    }
+  });
+  // One hour into the burst (seeded walk: slow 82%, fast-up 109%) fast-up leads by a clear margin.
+  assert.equal(leaderAtBurstEnd, 'fast');
+  assert.ok(atBurstEnd[1] > calm * 1.6, `fast-up ${atBurstEnd[1]}`);
+  assert.ok(atBurstEnd[1] > atBurstEnd[0] * 1.2, `fast-up ${atBurstEnd[1]} vs slow ${atBurstEnd[0]}`);
+  // Eight calm hours later the slow estimate leads again: cover gets cheaper at the slow pace.
+  assert.equal(up.leader(), 'slow');
+  assert.ok(up.sigma() >= slow.sigma());
+  assert.ok(up.sigma() < calm * 1.35, `after the burst ${up.sigma()}`);
+});
+
+test('fast-up volatility in calm prices leans high only a little', () => {
+  const up = FastUpVolatility.start(10_800, 1_800, 0.6);
+  const slow = new RealizedVolatility(10_800, 0.6);
+  for (const p of walk(0.6, 5_400)) {
+    up.observe(p.price, p.time);
+    slow.observe(p.price, p.time);
+  }
+  // Seeded walk: slow 62.5%, fast-up 69.9%, about 12% above.
+  assert.ok(up.sigma() >= slow.sigma());
+  assert.ok(up.sigma() < slow.sigma() * 1.25, `${up.sigma()} vs ${slow.sigma()}`);
+});
+
+test('fast-up volatility survives a restart, and takes over a saved single estimate', () => {
+  const up = FastUpVolatility.start(10_800, 1_800, 0.8);
+  const prices = walk(0.6, 3_400);
+  for (const p of prices.slice(0, 3_000)) up.observe(p.price, p.time);
+  const back = FastUpVolatility.restore(JSON.parse(JSON.stringify(up.state())), 10_800, 1_800);
+  assert.ok(back);
+  for (const p of prices.slice(3_000)) {
+    up.observe(p.price, p.time);
+    back.observe(p.price, p.time);
+  }
+  assert.equal(back.sigma(), up.sigma());
+  assert.equal(back.samples, up.samples);
+
+  // The keeper's state file from before this estimator: one plain estimate.
+  const single = new RealizedVolatility(10_800, 0.8);
+  for (const p of prices) single.observe(p.price, p.time);
+  const moved = FastUpVolatility.restore(JSON.parse(JSON.stringify(single.state())), 10_800, 1_800);
+  assert.ok(moved);
+  assert.equal(moved.sigma(), single.sigma());
+  assert.equal(moved.samples, single.samples);
+  assert.equal(FastUpVolatility.restore({ slow: single.state(), fast: { ...single.state(), weightedSecs: 0 } }, 10_800, 1_800), null);
+  assert.equal(FastUpVolatility.restore(null, 10_800, 1_800), null);
 });
 
 test('volatility is sent only with enough samples, time and change, inside the bounds', () => {

@@ -123,6 +123,76 @@ export class RealizedVolatility {
   }
 }
 
+export type FastUpState = { slow: VolatilityState; fast: VolatilityState };
+
+/**
+ * Rises fast, decays slow: the larger of the three-hour estimate and a thirty-minute one.
+ *
+ * The pool is short touch risk, so a volatility that lags a crash sells cover cheap in the
+ * very hours it pays out most. Replaying October 2025 (scripts/pricing-study.ts) the live
+ * estimator still read 130% at 21:00 UTC on Oct 10, an hour before the low; this one read
+ * 202%. Against the live estimator with its margin raised to collect the same premiums, it
+ * cut the worst day from -$5.43 to -$3.01 and the spread of daily results from $11.70 to
+ * $10.31 on $1 sold per market: the same money, earned with less risk. Once a burst ends the
+ * fast estimate falls back under the slow one, so the price of cover decays at the slow pace.
+ * The cost is a richer price in calm hours (the max of a noisy estimate leans high), which
+ * the 10% hysteresis in nextSigmaBps keeps from turning into jitter.
+ */
+export class FastUpVolatility {
+  private constructor(
+    private readonly slow: RealizedVolatility,
+    private readonly fast: RealizedVolatility,
+  ) {}
+
+  static start(slowHalfLifeSecs: number, fastHalfLifeSecs: number, initialSigma: number): FastUpVolatility {
+    return new FastUpVolatility(
+      new RealizedVolatility(slowHalfLifeSecs, initialSigma),
+      // A fast estimate must forget its start fast too: ten minutes of prior, not half an hour.
+      new RealizedVolatility(fastHalfLifeSecs, initialSigma, { priorSecs: 600 }),
+    );
+  }
+
+  observe(price: number, time: number): void {
+    this.slow.observe(price, time);
+    this.fast.observe(price, time);
+  }
+
+  /** Annualized volatility, as a fraction: whichever estimate is higher. */
+  sigma(): number {
+    return Math.max(this.slow.sigma(), this.fast.sigma());
+  }
+
+  /** Which estimate sets the value now, for the log. */
+  leader(): 'slow' | 'fast' {
+    return this.fast.sigma() > this.slow.sigma() ? 'fast' : 'slow';
+  }
+
+  /** Five-minute returns seen, counted by the slow estimate (both see the same prices). */
+  get samples(): number {
+    return this.slow.samples;
+  }
+
+  state(): FastUpState {
+    return { slow: this.slow.state(), fast: this.fast.state() };
+  }
+
+  /**
+   * Carries on from a saved state. A state from before this estimator (one plain
+   * VolatilityState) keeps its slow estimate and starts the fast one from it.
+   */
+  static restore(state: unknown, slowHalfLifeSecs: number, fastHalfLifeSecs: number): FastUpVolatility | null {
+    const s = state as Partial<FastUpState> & Partial<VolatilityState>;
+    if (s && typeof s === 'object' && 'slow' in s && 'fast' in s) {
+      const slow = RealizedVolatility.restore(s.slow as VolatilityState, slowHalfLifeSecs);
+      const fast = RealizedVolatility.restore(s.fast as VolatilityState, fastHalfLifeSecs, { priorSecs: 600 });
+      return slow && fast ? new FastUpVolatility(slow, fast) : null;
+    }
+    const slow = RealizedVolatility.restore(s as VolatilityState, slowHalfLifeSecs);
+    if (!slow) return null;
+    return new FastUpVolatility(slow, new RealizedVolatility(fastHalfLifeSecs, slow.sigma(), { priorSecs: 600 }));
+  }
+}
+
 /**
  * The price in dollars when the program would accept its confidence for settlement
  * (pyth.rs check_for_asset), else null: a print Pyth itself is unsure of moves nothing.

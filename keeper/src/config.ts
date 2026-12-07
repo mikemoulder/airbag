@@ -35,6 +35,9 @@ export const config = {
   /** Volatility half-life: about a hundred five-minute returns carry the weight, so the
    * estimate's sampling error (about 7%) sits inside the 10% change the keeper waits for. */
   volHalfLifeSecs: num('KEEPER_VOL_HALF_LIFE_SECS', 10_800),
+  /** The fast estimate's half-life: the pool's volatility is the larger of the two, so it rises
+   * within the hour a crash starts and decays at the slow pace (scripts/pricing-study.ts). */
+  volFastHalfLifeSecs: num('KEEPER_VOL_FAST_HALF_LIFE_SECS', 1_800),
   /** Annualized volatility to start from when no saved estimate exists (0.65 = 65%); else the on-chain value. */
   volSeed: num('KEEPER_VOL_SEED', 0) || null,
   /** Where the keeper keeps what it learned. A second keeper on another network (the
