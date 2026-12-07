@@ -10,7 +10,7 @@ perp trader when SOL reaches their liquidation price.**
 [Its payout, 36 s later](https://explorer.solana.com/tx/25XfT4B23btHqMdkKM4vUhaDoCtCvaYgfiaP5ST2vQFwqtC693C7jhtCRdXrryfEUSQxe2HwG77AyF2RCdpqioZ1?cluster=devnet) ·
 [Architecture](docs/architecture.md)
 
-![The Markets board: SOL touch levels priced live from Pyth, from 15 minutes to 7 days](assets/screenshots/markets.png)
+![The Markets board: SOL touch levels priced live from Pyth, from 15 minutes to 7 days](assets/screenshots/markets.jpg)
 
 Built for the Solana Foundation's
 [Perps and Prediction Markets](https://hackathons.solana.com/hackathons/perps-and-prediction-markets)
@@ -57,9 +57,12 @@ same transaction as their buy.
 - **Pool**: deposit test USDC for LP shares at net asset value, and a crash test of what
   the pool would pay if SOL moved anywhere from -50% to +50% and stayed.
 - **Activity and receipts**: every Airbag transaction decoded from the program's own
-  events, with the measured time from Pyth's publish time to each proof landing.
+  events, with the measured time from Pyth's publish time to each proof landing, and usage
+  since launch (wallets, buys, premiums, touches, USDC paid to winners). That count is shown
+  as complete only when its events run from #1 to the pool's on-chain event counter with
+  none missing; a cold server reads the history in pages of 100 transactions.
 
-![Protect: a public Phoenix trader's SOL position, its Hawkeye liquidation price and the cover for it](assets/screenshots/protect.png)
+![Protect: a public Phoenix trader's SOL position, its Hawkeye liquidation price and the cover for it](assets/screenshots/protect.jpg)
 
 ## Integrations
 
@@ -166,7 +169,7 @@ From a buy to a payout, with times measured on devnet on Dec 3:
 5. **No touch.** After the deadline and 120 s of grace, anyone may call `public_settle_no`,
    and No holders are paid the same way.
 
-![Market 7VSg's page: the Pyth price that proved the touch, the proof 3 s after it was published, and every event from open to paid](assets/screenshots/market-proof.png)
+![Market 7VSg's page: SOL's path through the level, the Pyth price the program verified drawn into it, the proof 3 s after it was published, and every event from open to paid](assets/screenshots/market-proof.jpg)
 
 ## Technical highlights
 
@@ -257,7 +260,7 @@ Tests, all passing on Dec 4 and 5:
 | Program: Pyth parser, then LiteSVM on the deployable binary | 5 + 29 | `NO_DNA=1 anchor build --ignore-keys && cargo test -p airbag` |
 | TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk, the distribution fee | 30 | `npm test -w @airbag/client` |
 | Keeper: duty planning, volatility (the fast-up estimator in a burst, in calm, across a restart), a replay of real prices | 16 | `npm test -w @airbag/keeper` |
-| App: Protect's cover rules, the server's retries on a rate-limited node, the demo wallet's funding limits and its Ed25519 signer | 17 | `npm test -w @airbag/app` |
+| App: Protect's cover rules, the server's retries on a rate-limited node, the demo wallet's funding limits and its Ed25519 signer, the usage count and its gap check, a finished market's chart window | 21 | `npm test -w @airbag/app` |
 | A devnet fork in Surfpool: two buys, the real keeper with a key made on the spot, a rewritten Pyth price proven as a touch, a clock jump, the Yes payout, the No resolution and its payout, the backing invariant after every step | end to end, about 18 s | `npm run e2e:surfpool` |
 | Browser on devnet: connect a wallet, take test USDC, buy from the board or Protect, open the receipt, or decline in the wallet; or start with no wallet at all | end to end | `npm run e2e:browser [-- --page protect \| --reject \| --demo]` |
 
