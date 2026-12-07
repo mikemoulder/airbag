@@ -10,6 +10,7 @@ import { useState } from 'react';
 import type { DecodedEvent } from '@airbag/client';
 
 import { type ActivityItem, useActivity } from '@/hooks/use-activity';
+import { type UsageReport, useUsage } from '@/hooks/use-usage';
 import { usd } from '@/lib/format';
 
 import { ActivityFeed } from './feed';
@@ -103,6 +104,8 @@ export function ActivityApp() {
         <span className="ui-meta">Decoded from the program&rsquo;s events on devnet</span>
       </div>
 
+      <UsageStrip />
+
       <div className="app__pane app__pane--list">
         <div className="protect-app__body">
           {!record ? (
@@ -159,4 +162,52 @@ export function ActivityApp() {
       </div>
     </div>
   );
+}
+
+const since = (seconds: number | null) =>
+  seconds === null ? '' : new Date(seconds * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+/** Usage since launch, across the window: every number from the program's own events. */
+function UsageStrip() {
+  const { data, error } = useUsage();
+  const u = data?.usage;
+  const n = (x: number | undefined) => (x === undefined ? '…' : x.toLocaleString('en-US'));
+  return (
+    <div className="app__strip pool-strip" role="group" aria-label="Usage since launch, counted from the program's events">
+      <dl className="pool-strip__nums usage-strip__nums">
+        <div>
+          <dt>Wallets that bought</dt>
+          <dd className="mono">{n(u?.traders)}</dd>
+        </div>
+        <div>
+          <dt>Buys</dt>
+          <dd className="mono">{n(u?.buys)}</dd>
+        </div>
+        <div>
+          <dt>Traded</dt>
+          <dd className="mono">{u ? usd(u.traded) : '…'}</dd>
+        </div>
+        <div>
+          <dt>Markets opened</dt>
+          <dd className="mono">{n(u?.marketsOpened)}</dd>
+        </div>
+        <div>
+          <dt>Touches proven</dt>
+          <dd className="mono">{n(u?.touchesProven)}</dd>
+        </div>
+        <div>
+          <dt>Paid to winners</dt>
+          <dd className="mono">{u ? usd(u.paidOut) : '…'}</dd>
+        </div>
+      </dl>
+      <p className="meter__text">{usageNote(data, error)}</p>
+    </div>
+  );
+}
+
+function usageNote(data: UsageReport | undefined, error: unknown): string {
+  if (!data) return error ? 'Devnet is not answering; retrying.' : 'Reading the program’s history.';
+  const { usage: u, eventsOnChain, complete } = data;
+  if (!complete) return `Counting: ${u.events.toLocaleString('en-US')} of ${eventsOnChain.toLocaleString('en-US')} events read so far.`;
+  return `All time, since ${since(u.firstTime)}: events #1 to #${eventsOnChain.toString()}, none missing, checked against the pool’s on-chain counter. Includes the team’s test wallets.`;
 }

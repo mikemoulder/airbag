@@ -445,8 +445,12 @@ main > section.app-page#protect-app > .wrap > .app.fill { flex: none; }
 .pool-strip__nums dt { font-size: 12.5px; line-height: 16px; color: var(--u-muted, var(--muted)); }
 .pool-strip__nums dd { margin: 2px 0 0; font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; }
 @media (min-width: 1024px) { .pool-app.ui { grid-template-rows: auto auto minmax(0, 1fr); } }
+.usage-strip__nums { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .activity-app.ui { grid-template-rows: auto auto minmax(0, 1fr); } }
 @media (max-width: 1023px) { .app__strip { grid-template-columns: minmax(0, 1fr); gap: 12px; } .pool-strip__nums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 639px) { .pool-strip__nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1023px) { .usage-strip__nums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .usage-strip__nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---- charts: one series in ink, a light wash, hairline grid, labels in text inks */
 .viz { margin: 0; display: grid; gap: var(--s-3); }
