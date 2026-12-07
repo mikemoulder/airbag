@@ -123,7 +123,7 @@
 /* the price chart */
 .pchart { position: relative; padding: 12px 12px 4px 16px; border-bottom: 1px solid var(--u-line); }
 .pchart__plot { width: 100%; }
-.pchart__src { margin: 2px 0 0; font-size: 11px; }
+.pchart__src { margin: 2px 0 0; font-size: 11px; white-space: normal; overflow: visible; text-overflow: clip; }
 .seg--6 > button { min-width: 0; padding: 0 9px; font: 500 12.5px/1 var(--font-text); white-space: nowrap; }
 
 /* the ticket: Yes or No, an amount, what it wins */

@@ -14,12 +14,17 @@ import {
   type IPriceLine,
   type ISeriesApi,
   LineStyle,
+  type ISeriesMarkersPluginApi,
+  type Time,
   type UTCTimestamp,
   createChart,
+  createSeriesMarkers,
 } from 'lightweight-charts';
 
 export type ChartLine = { price: number; label: string; tone: 'yes' | 'no' | 'risk' | 'muted' };
 export type ChartRange = '5h' | '1d' | '12d';
+/** A price the program verified, drawn into the line at its publish time and marked. */
+export type ChartProof = { time: number; price: number; label: string; tone: ChartLine['tone']; below: boolean };
 
 type History = { points: { time: number; close: number }[]; source: string };
 
@@ -39,12 +44,17 @@ const readHistory = async (url: string): Promise<History> => {
 
 export function PriceChart({
   range,
+  window,
+  proof,
   live,
   lines,
   height = 240,
   label,
 }: {
   range: ChartRange;
+  /** A fixed span of the past (unix seconds), for a finished market: no live updates. */
+  window?: { from: number; to: number };
+  proof?: ChartProof;
   /** The latest Pyth price and its publish time (unix seconds). */
   live: { price: number; time: number } | null;
   lines: ChartLine[];
@@ -57,7 +67,9 @@ export function PriceChart({
   const drawn = useRef<IPriceLine[]>([]);
   const extent = useRef<number[]>([]);
   const lastTime = useRef(0);
-  const { data } = useSWR(`/api/sol-history?range=${range}`, readHistory, { refreshInterval: 60_000, revalidateOnFocus: false });
+  const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
+  const url = window ? `/api/sol-history?from=${window.from}&to=${window.to}` : `/api/sol-history?range=${range}`;
+  const { data } = useSWR(url, readHistory, { refreshInterval: window ? 0 : 60_000, revalidateOnFocus: false });
 
   // The chart itself, once.
   useEffect(() => {
@@ -99,10 +111,12 @@ export function PriceChart({
     });
     chart.current = c;
     series.current = s;
+    markers.current = createSeriesMarkers(s, []);
     return () => {
       c.remove();
       chart.current = null;
       series.current = null;
+      markers.current = null;
       drawn.current = [];
     };
   }, []);
@@ -111,19 +125,28 @@ export function PriceChart({
   useEffect(() => {
     const s = series.current;
     if (!s || !data) return;
-    const points = data.points.map((p) => ({ time: p.time as UTCTimestamp, value: p.close }));
+    const byTime = new Map(data.points.map((p) => [p.time, p.close]));
+    if (proof) byTime.set(proof.time, proof.price);
+    const points = [...byTime]
+      .sort((a, b) => a[0] - b[0])
+      .map(([time, value]) => ({ time: time as UTCTimestamp, value }));
     s.setData(points);
+    markers.current?.setMarkers(
+      proof
+        ? [{ time: proof.time as UTCTimestamp, position: proof.below ? 'belowBar' : 'aboveBar', shape: 'circle', color: TONES[proof.tone], text: proof.label }]
+        : [],
+    );
     lastTime.current = points.at(-1)?.time ?? 0;
     chart.current?.timeScale().fitContent();
-  }, [data]);
+  }, [data, proof?.time, proof?.price]);
 
   useEffect(() => {
     const s = series.current;
-    if (!s || !live || !data || lastTime.current === 0) return;
+    if (!s || !live || !data || lastTime.current === 0 || window) return;
     const time = Math.max(live.time, lastTime.current) as UTCTimestamp;
     s.update({ time, value: live.price });
     lastTime.current = time;
-  }, [live, data]);
+  }, [live, data, window]);
 
   // The lines the page is about.
   const key = lines.map((l) => `${l.price}:${l.label}:${l.tone}`).join('|');
@@ -149,7 +172,11 @@ export function PriceChart({
   return (
     <div className="pchart">
       <div ref={box} className="pchart__plot" style={{ height }} role="img" aria-label={label} />
-      <p className="pchart__src ui-meta">{data ? 'Price history from Coinbase, live price from Pyth' : 'Loading the SOL price'}</p>
+      <p className="pchart__src ui-meta">{!data
+          ? 'Loading the SOL price'
+          : window
+            ? `Price history from Coinbase${proof ? '; the dot is the Pyth price the program verified' : ''}`
+            : 'Price history from Coinbase, live price from Pyth'}</p>
     </div>
   );
 }

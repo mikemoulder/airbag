@@ -42,6 +42,19 @@ const clock = (secs: bigint | number) => {
 const utcTime = (unix: bigint | number) => `${new Date(Number(unix) * 1000).toISOString().slice(11, 19)} UTC`;
 
 /** Where a market is in its life, at chain time `now`, by the program's own rules. */
+/**
+ * The span a finished market's chart shows: its own life, from opening to the touch (Yes) or
+ * the deadline (No, or not yet resolved), with a margin either side. An open market charts
+ * live instead.
+ */
+function chartWindow(m: Market, phase: Phase): { from: number; to: number } | undefined {
+  if (phase.kind === 'open') return undefined;
+  const from = Number(m.openedAt);
+  const end = m.status.__kind === 'ResolvedYes' ? Number(m.status.touchTime) : Number(m.deadline);
+  const pad = Math.max(600, Math.round((end - from) * 0.15));
+  return { from: from - pad, to: end + pad };
+}
+
 type Phase =
   | { kind: 'open' }
   | { kind: 'late'; resolvableAt: bigint }
@@ -140,6 +153,18 @@ export function MarketView({ id }: { id: string }) {
             </div>
             <PriceChart
               range={m.deadline - m.openedAt <= 5n * 3_600n ? '5h' : m.deadline - m.openedAt <= 86_400n ? '1d' : '12d'}
+              window={chartWindow(m, phase)}
+              proof={
+                m.status.__kind === 'ResolvedYes'
+                  ? {
+                      time: Number(m.status.touchTime),
+                      price: Number(m.status.price) / 1e8,
+                      label: `Pyth ${price(m.status.price, -8, 2)}`,
+                      tone: 'yes',
+                      below: !up,
+                    }
+                  : undefined
+              }
               live={{ price: Number(board.trade.price.price) / 1e8, time: Number(board.trade.price.publishTime) }}
               lines={[{ price: Number(m.level) / 1e8, label: up ? 'Yes if SOL reaches' : 'Yes if SOL drops to', tone: 'yes' }]}
               height={190}
