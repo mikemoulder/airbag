@@ -70,6 +70,7 @@ same transaction as their buy.
 |---|---|---|
 | Pyth price feeds (`PriceUpdateV2` on Solana) | The settlement oracle. Every buy and every touch proof reads a Wormhole-verified price account that the program parses and checks itself | [`programs/airbag/src/pyth.rs`](programs/airbag/src/pyth.rs) |
 | Phoenix perps: public REST API and Hawkeye through [`@ellipsis-labs/rise`](https://www.npmjs.com/package/@ellipsis-labs/rise) | Protect's input: a wallet's real positions and Phoenix's own liquidation price for each | [`app/src/lib/phoenix.ts`](app/src/lib/phoenix.ts) |
+| Helius RPC | The devnet node behind the keeper, the app's server and the scripts. `getTransactionsForAddress` reads the program's history 100 full transactions a request, so a cold server counts usage since launch in under a second instead of hitting the plan's rate limit once per transaction | [`app/src/lib/activity-server.ts`](app/src/lib/activity-server.ts) |
 | Solana transaction v1 (SIMD-0385) with `@solana/kit` 8 | Every transaction the app, the keeper and the scripts send. Wallets that cannot sign v1 get a v0 transaction | [`app/src/hooks/use-send.ts`](app/src/hooks/use-send.ts) |
 | Anchor 1.2.2 and Codama | The program, and the TypeScript client generated from its IDL | [`programs/airbag`](programs/airbag), [`clients/airbag`](clients/airbag) |
 | LiteSVM 0.18.3 | Runs the exact SBPF v3 binary we deploy, in 29 program tests | [`programs/airbag/tests/program`](programs/airbag/tests/program) |
