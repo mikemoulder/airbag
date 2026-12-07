@@ -5,7 +5,7 @@
 // trader's own positions). With no wallet connected it opens on a public Phoenix trader, named
 // as such, so the window always shows a real position.
 
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import useSWR from 'swr';
 import { isAddress } from '@solana/kit';
 import { useClient } from '@solana/react';
@@ -48,10 +48,11 @@ export function Protect() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [typedError, setTypedError] = useState<string | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
+  const [sampleIndex, setSampleIndex] = useState(0);
 
   const mine = mounted && connected ? (connected.account.address as string) : null;
   // A public trader until a wallet is connected or looked up.
-  const wallet = chosen ?? mine ?? (mounted ? SAMPLE_WALLETS[0] : null);
+  const wallet = chosen ?? mine ?? (mounted ? SAMPLE_WALLETS[sampleIndex] : null);
   const sample = wallet !== null && wallet !== mine && (SAMPLE_WALLETS as readonly string[]).includes(wallet);
   const { data, error, isLoading } = useSWR(wallet ? ['airbag:protect', wallet] : null, ([, w]) => readProtect(w), {
     refreshInterval: 30_000,
@@ -79,7 +80,16 @@ export function Protect() {
   const now = board ? chainNow(board, nowSeconds) : null;
   const shown = data && data.wallet === wallet ? data : null;
   const positions = shown?.positions ?? [];
-  const picked = positions.find((p) => p.id === pickedId) ?? positions[0] ?? null;
+  const picked = positions.find((p) => p.id === pickedId) ?? positions.find((p) => p.status === 'found') ?? positions[0] ?? null;
+
+  // Live positions change: a sample trader may close a trade or add so much margin that nothing
+  // is left to cover. Until the visitor picks a wallet, open on the first sample that has one.
+  const coverable = shown?.positions.some((p) => p.status === 'found') ?? false;
+  useEffect(() => {
+    if (chosen === null && mine === null && shown && !coverable && sampleIndex + 1 < SAMPLE_WALLETS.length) {
+      setSampleIndex((i) => i + 1);
+    }
+  }, [chosen, mine, shown, coverable, sampleIndex]);
 
   return (
     <div className="ui app protect-app fill">

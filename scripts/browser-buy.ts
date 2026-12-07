@@ -297,14 +297,17 @@ try {
   await click('the wallet button', `document.querySelector('.wallet__button')`);
 
   if (PROTECT) {
-    // The first public sample trader: Protect reads its positions from Phoenix and its
-    // liquidation price from Hawkeye, then offers the cover at that level.
-    await click('a public Phoenix trader', `document.querySelector('.chip-btn.mono')`);
-    const cover = await waitFor<string>(
-      'the cover ticket',
-      `[...document.querySelectorAll('.ticket__title')].map((t) => t.textContent.trim()).find((t) => /^Pays \\$[0-9]/.test(t)) ?? null`,
-      60_000,
-    );
+    // A public sample trader with something to cover: Protect reads each one's positions from
+    // Phoenix and the liquidation prices from Hawkeye, then offers cover at that level. Live
+    // positions change (a sample may close its trade or add margin), so try each in turn.
+    const coverTitle = `[...document.querySelectorAll('.ticket__title')].map((t) => t.textContent.trim()).find((t) => /^Pays \\$[0-9]/.test(t)) ?? null`;
+    const samples = await waitFor<number>('the sample traders', `document.querySelectorAll('.chip-btn.mono').length || null`);
+    let cover: string | null = null;
+    for (let i = 0; i < samples && cover === null; i++) {
+      await click(`sample trader ${i + 1} of ${samples}`, `document.querySelectorAll('.chip-btn.mono')[${i}]`);
+      cover = await waitFor<string>(`a cover for sample trader ${i + 1}`, coverTitle, 25_000).catch(() => null);
+    }
+    if (cover === null) throw new Error('no sample trader on Phoenix has a position to cover right now');
     log(`cover offered: "${cover}"`);
   } else {
     await click(
