@@ -256,9 +256,9 @@ Tests, all passing on Dec 4 and 5:
 | Program: Pyth parser, then LiteSVM on the deployable binary | 5 + 29 | `NO_DNA=1 anchor build --ignore-keys && cargo test -p airbag` |
 | TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk, the distribution fee | 30 | `npm test -w @airbag/client` |
 | Keeper: duty planning, volatility (the fast-up estimator in a burst, in calm, across a restart), a replay of real prices | 16 | `npm test -w @airbag/keeper` |
-| App: Protect's cover rules, the server's retries on a rate-limited node | 12 | `npm test -w @airbag/app` |
+| App: Protect's cover rules, the server's retries on a rate-limited node, the demo wallet's funding limits and its Ed25519 signer | 17 | `npm test -w @airbag/app` |
 | A devnet fork in Surfpool: two buys, the real keeper with a key made on the spot, a rewritten Pyth price proven as a touch, a clock jump, the Yes payout, the No resolution and its payout, the backing invariant after every step | end to end, about 18 s | `npm run e2e:surfpool` |
-| Browser on devnet: connect a wallet, take test USDC, buy from the board or Protect, open the receipt, or decline in the wallet | end to end | `npm run e2e:browser [-- --page protect \| --reject]` |
+| Browser on devnet: connect a wallet, take test USDC, buy from the board or Protect, open the receipt, or decline in the wallet; or start with no wallet at all | end to end | `npm run e2e:browser [-- --page protect \| --reject \| --demo]` |
 
 ## Quick start
 
@@ -270,10 +270,13 @@ npm install                  # Node 22 or later
 npm run app                  # http://localhost:3000
 ```
 
-You should see the Markets board with SOL's live Pyth price. To trade, connect a devnet
-wallet holding a little SOL ([faucet.solana.com](https://faucet.solana.com)), then use
-"Get $1,000 test USDC" in the wallet panel. Protect works for any Phoenix wallet with no
-connection at all.
+You should see the Markets board with SOL's live Pyth price. To trade with no wallet
+installed, open the wallet panel and choose **Use a demo wallet**: a key kept in your
+browser, sent 0.05 devnet SOL by a sponsor key and $1,000 of test USDC by the program's
+faucet, with no further clicks (a fresh browser to a confirmed buy took 11.2 s). Or connect
+your own devnet wallet holding a little SOL ([faucet.solana.com](https://faucet.solana.com))
+and use "Get $1,000 test USDC" in the wallet panel. Protect works for any Phoenix wallet
+with no connection at all.
 
 To build and test the program (Rust 1.100.1, Solana CLI 4.1.2, Anchor 1.2.2):
 
@@ -285,7 +288,8 @@ npm test --workspaces
 
 With the app running, `npm run e2e:browser` makes a trader's first buy in headless Chrome:
 it registers a Wallet Standard test wallet in the page (a devnet key it creates outside
-the repo, which needs 0.1 SOL) and clicks through connect, faucet, buy and receipt.
+the repo, which needs 0.1 SOL) and clicks through connect, faucet, buy and receipt. With
+`-- --demo` it starts from nothing instead: one click on the demo wallet, then the buy.
 
 To run a keeper of your own, copy `.env.example` to `.env`, point `KEEPER_KEYPAIR_PATH` at
 a devnet keypair holding some SOL, and run `npm run keeper`. Proving touches, resolving
@@ -298,12 +302,18 @@ volatility.
 | `NEXT_PUBLIC_SOLANA_RPC_URL` | Devnet RPC for the browser | public devnet |
 | `PHOENIX_RPC_URL` | Mainnet RPC for Hawkeye's simulations, read-only | public mainnet |
 | `KEEPER_KEYPAIR_PATH` | The keeper's devnet keypair, outside the repo | `~/.config/solana/airbag-keeper.json` |
+| `DEMO_SPONSOR_SECRET` | The devnet key that funds demo wallets (keypair JSON array), server only; empty turns demo wallets off | reads `~/.config/solana/airbag-demo-sponsor.json` |
 
 ## What is real, what is not
 
 **Real, on devnet:** the program and every market, buy, proof and payout in it; the
 prices, which are Pyth's own Wormhole-verified SOL/USD account; the keeper, running on our
 server; test USDC from a faucet in the program, whose mint only the program can sign for.
+The demo wallet is a real key that signs real devnet transactions; it lives in your
+browser's storage and signs without asking, so it is for test money only. Its funding
+limits are kept in the server's memory, so a restart or a second serverless instance
+starts them again; the chain check (no grant to a wallet that already has SOL) and the
+sponsor's reserve still hold.
 
 **Real, read-only on mainnet:** Phoenix positions and Hawkeye liquidation prices for any
 wallet you enter in Protect.
