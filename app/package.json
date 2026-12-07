@@ -7,12 +7,13 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --import tsx --test src/lib/cover.test.ts src/lib/rpc-retry.test.ts"
+    "test": "node --import tsx --test src/lib/cover.test.ts src/lib/rpc-retry.test.ts src/lib/demo-fund.test.ts"
   },
   "dependencies": {
     "@airbag/client": "*",
     "@ellipsis-labs/rise": "0.12.1",
     "@next/env": "^16.5.0",
+    "@solana-program/system": "0.16.0",
     "@solana-program/token": "0.18.0",
     "@solana/kit": "^8.6.0",
     "@solana/kit-plugin-rpc": "0.23.0",
