@@ -117,6 +117,16 @@ given no RPC URL. In a project whose `SOLANA_RPC_URL` is devnet, Hawkeye then si
 against devnet, where Phoenix's accounts do not exist. `phoenix.ts` always passes
 `PHOENIX_RPC_URL`, or public mainnet.
 
+## Business model
+
+Traders pay a premium and a 1% fee in one transaction. The premium goes to the pool, whose
+liquidity providers earn the spread (Yes at 1.10x the model probability, No at 1 minus 0.9x);
+the fee goes to Airbag's treasury, and the receipt shows what it received, read from the
+transaction's token balances. A venue that embeds cover beside its perps sets its own fee on the
+same buy, which is how Protect reaches perp traders where their positions are. Competitors,
+unit economics from the October 2025 replay, pricing against Kalshi and Polymarket, and the
+risks: [docs/business-model.md](docs/business-model.md).
+
 ## How it works
 
 ```text
@@ -244,7 +254,7 @@ Tests, all passing on Dec 4 and 5:
 |---|---|---|
 | Pricing math, against `f64` and its properties | 13 | `cargo test -p airbag-math` |
 | Program: Pyth parser, then LiteSVM on the deployable binary | 5 + 29 | `NO_DNA=1 anchor build --ignore-keys && cargo test -p airbag` |
-| TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk | 28 | `npm test -w @airbag/client` |
+| TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk, the distribution fee | 30 | `npm test -w @airbag/client` |
 | Keeper: duty planning, volatility (the fast-up estimator in a burst, in calm, across a restart), a replay of real prices | 16 | `npm test -w @airbag/keeper` |
 | App: Protect's cover rules, the server's retries on a rate-limited node | 12 | `npm test -w @airbag/app` |
 | A devnet fork in Surfpool: two buys, the real keeper with a key made on the spot, a rewritten Pyth price proven as a touch, a clock jump, the Yes payout, the No resolution and its payout, the backing invariant after every step | end to end, about 18 s | `npm run e2e:surfpool` |
