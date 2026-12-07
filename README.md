@@ -179,7 +179,8 @@ From a buy to a payout, with times measured on devnet on Dec 3:
   premium becomes profit only as its risk passes. Shares are minted at that value with an ERC-4626 style offset against the
   first-depositor donation attack.
 - **Volatility the keeper measures.** The keeper sets the pool's one volatility per asset
-  from five-minute log returns with a three-hour half-life. On six hours of SOL it logged
+  from five-minute log returns: the larger of a three-hour and a thirty-minute half-life
+  estimate, so it rises within the hour a crash starts and decays at the slow pace. On six hours of SOL it logged
   from Pyth, returns between consecutive updates read 91.2% annualized and 17-minute
   returns 82.3%: a fit of price noise against return length puts the noise at 0.027% per
   price, worth 8 points at 32 s and under 1 at five minutes. The starting value counts as
@@ -194,14 +195,26 @@ From a buy to a payout, with times measured on devnet on Dec 3:
 - **Backtested through October 2025, the month of Oct 10.** The pool's pricing and the
   keeper's estimator and update policy, replayed minute by minute over 7,812 markets
   (a 1-hour ladder every hour, a 1-day ladder every midnight), with minute highs and lows
-  deciding touches. 1-day markets expected 54.3 touches and saw 57; by distance, their
+  deciding touches. 1-day markets expected 54.5 touches and saw 57; by distance, their
   prices tracked the month's frequency (10% away: 4.4% priced, 3.2% touched; 15% away:
-  1.4% and 1.6%). 1-hour markets expected 1,308 and saw 1,192. What fails is timing:
-  realized volatility lags. The estimate read 58% at midnight on Oct 10, so the cover 10%
-  down cost 0.07 cents per dollar and paid at 20:56; by Oct 11 it sat at the 300% cap.
-  Selling Yes on every market at the quote still earned 17% of premiums on 1-hour markets
-  and 5% on 1-day ones, with Oct 10 the worst of six losing days. Prices are Coinbase's
-  public minute candles, standing in for Pyth, whose history now needs a key
+  1.4% and 1.6%). Two things fail. Timing: realized volatility lags, and with one
+  three-hour estimate it still read 130% at 21:00 UTC on Oct 10, an hour before the low.
+  Tails: short, far moves come more often than a lognormal model says (1-hour markets
+  priced under 2% touched 1.9% of the time against 0.4% priced).
+- **The estimator was chosen by measurement.** [`pricing-study.ts`](keeper/scripts/pricing-study.ts)
+  (`npm run study:pricing -w @airbag/keeper`) replays the month once per configuration on
+  the same 7,812 markets. Against the three-hour estimate with its Yes margin raised until it
+  collects the same premiums ($1,664 on $1 per market), the fast-up estimate earns about the
+  same ($415 against $434) with a smaller worst day (-$3.01 against -$5.43) and smaller daily
+  swings ($10.31 against $11.70): it charges more while a move is under way, not all the
+  time. On Oct 10 it read 202% at 21:00. Rejected: a higher `min_yes_bps_per_day` floor
+  (100 bps a day moved the tail by $1.79, since the tail is mostly 1-hour markets) and the
+  flat margin raise. The costs, kept: No gets cheaper when volatility jumps (selling $1 of No
+  on every market nets -$113 instead of +$23; a book holding both sides never had a losing
+  day in any configuration), and the keeper sends about 33 updates a day instead of 11.
+  Selling Yes on every market at the live keeper's quotes earned 26% of premiums on 1-hour
+  markets and 5% on 1-day ones, with 3 losing days, the worst Oct 10 at -$3.01. Prices are
+  Coinbase's public minute candles, standing in for Pyth, whose history now needs a key
   ([`backtest.ts`](keeper/scripts/backtest.ts), `npm run backtest -w @airbag/keeper`).
 
 ## Evidence
@@ -232,7 +245,7 @@ Tests, all passing on Dec 4 and 5:
 | Pricing math, against `f64` and its properties | 13 | `cargo test -p airbag-math` |
 | Program: Pyth parser, then LiteSVM on the deployable binary | 5 + 29 | `NO_DNA=1 anchor build --ignore-keys && cargo test -p airbag` |
 | TypeScript client: math vectors, the Pyth reader, rules, quotes, LP, risk | 28 | `npm test -w @airbag/client` |
-| Keeper: duty planning, volatility, a replay of real prices | 13 | `npm test -w @airbag/keeper` |
+| Keeper: duty planning, volatility (the fast-up estimator in a burst, in calm, across a restart), a replay of real prices | 16 | `npm test -w @airbag/keeper` |
 | App: Protect's cover rules, the server's retries on a rate-limited node | 12 | `npm test -w @airbag/app` |
 | A devnet fork in Surfpool: two buys, the real keeper with a key made on the spot, a rewritten Pyth price proven as a touch, a clock jump, the Yes payout, the No resolution and its payout, the backing invariant after every step | end to end, about 18 s | `npm run e2e:surfpool` |
 | Browser on devnet: connect a wallet, take test USDC, buy from the board or Protect, open the receipt, or decline in the wallet | end to end | `npm run e2e:browser [-- --page protect \| --reject]` |
@@ -298,10 +311,13 @@ other than SOL, and mainnet.
   prices Pyth posts, and a keyed Hermes path would post the exact touching update.
 - One volatility per asset, set by the keeper as the pool's risk authority inside the
   admin's bounds. There is no term structure, so a 15-minute and a 7-day market share it;
-  the backtest shows the cost: 1-hour markets priced 10% more touches than happened.
-- Realized volatility looks backward. On a calm morning the far cover is cheapest just
-  when a crash is about to make it pay, as on Oct 10. The backing rule keeps every payout
-  funded; pricing that sees it coming is roadmap work.
+  the backtest shows the cost: 1-hour markets priced 22% more touches than happened.
+- Realized volatility looks backward. The fast estimate shortens the lag to under an hour,
+  but on a calm morning the far cover is still cheapest just when a crash is about to make it
+  pay, as on Oct 10 (54% at midnight). The backing rule keeps every payout funded.
+- The touch formula is lognormal, so it underprices short, far moves about fourfold (part of
+  that is one venue's minute wicks reaching further than Pyth's aggregate). Far cover is what
+  Protect sells, so this is the next pricing change, and it needs a program upgrade.
 - The admin key holds the program's upgrade authority and can pause new buys. It cannot
   pause settlement or payouts.
 - Devnet and test USDC only.
@@ -318,8 +334,8 @@ Protect paths; a Surfpool run of a market's whole life against a cloned Pyth acc
 backtest of October 2025.
 
 **Next:** the deployed app; Hermes updates posted by the keeper for sub-second touches; a
-volatility term structure and a tail floor,
-fitted on data outside October and scored by the same backtest.
+jump term in the touch probability for short, far moves and a volatility term structure,
+fitted on data outside October and scored by the same study.
 
 **Vision, not built:** cover for any venue's liquidation prices, more assets, a Phoenix trade
 and its cover in one transaction, and a volatility surface per deadline.

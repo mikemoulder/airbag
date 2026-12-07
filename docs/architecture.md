@@ -175,10 +175,13 @@ replays October 2025, the month of Oct 10, minute by minute: the keeper's estima
 update policy set σ, the pool quotes a 1-hour ladder every hour and a 1-day ladder every
 midnight with this formula, and minute highs and lows decide touches (Coinbase's public
 candles stand in for Pyth's history, which needs a key). Over 7,812 markets, 1-day markets
-expected 54.3 touches and saw 57, and their prices tracked the touch frequency at every
-distance; 1-hour markets expected 1,308 and saw 1,192. The error is in the timing of σ, not
-the shape of the formula: realized volatility read 58% at midnight before Oct 10's crash
-and sat at the 300% cap the day after.
+expected 54.5 touches and saw 57, and their prices tracked the touch frequency at every
+distance; 1-hour markets expected 1,458 and saw 1,192. Two errors remain. The timing of σ:
+realized volatility read 54% at midnight before Oct 10's crash, and the keeper now takes the
+larger of a three-hour and a thirty-minute estimate so σ rises within the hour a move starts
+([keeper/scripts/pricing-study.ts](../keeper/scripts/pricing-study.ts) scores that choice
+against the alternatives). And the tail: 1-hour markets priced under 2% touched about four
+times as often as priced, the fat tail a lognormal formula leaves out.
 
 ## Keeper
 
@@ -230,7 +233,7 @@ Network:      devnet with test USDC. Phoenix is read on mainnet, read-only
 | No touch while recording | the clock | near-spot 10-minute market; an earlier settlement |
 | The keeper's server is down during judging | markets past deadline stay open | "Prove the touch now" and "Resolve as No" in the app; anyone can settle |
 | Pricing exceeds the compute budget | CU measured in tests: open + buy is 69,557 | a cheaper CDF approximation |
-| Volatility lags a crash (58% the midnight before Oct 10) | the October 2025 backtest | every payout is reserved before the sale; a term structure and a tail floor are next |
+| Volatility lags a crash (54% the midnight before Oct 10) | the October 2025 backtest | the fast-up estimate rises within the hour; every payout is reserved before the sale; a jump term is next |
 
 ## Cut list
 
