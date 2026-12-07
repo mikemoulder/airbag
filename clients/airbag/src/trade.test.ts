@@ -3,12 +3,23 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 
-import { address } from '@solana/kit';
+import { address, createNoopSigner } from '@solana/kit';
+import { TOKEN_PROGRAM_ADDRESS, findAssociatedTokenPda, parseTransferCheckedInstruction } from '@solana-program/token';
 
-import { SOL_USD_FEED_HEX, SOL_USD_FEED_ID } from './airbag';
-import { Direction, type Market, OperatingState, type Pool, Side } from './generated';
+import { SOL_USD_FEED_HEX, SOL_USD_FEED_ID, airbagAddresses } from './airbag';
+import { AIRBAG_PROGRAM_ADDRESS, Direction, type Market, OperatingState, type Pool, Side } from './generated';
 import { costOf, fromBps, quote } from './math';
-import { type MarketKey, PRICE_MOVE_WINDOW_SECS, type TradeState, earliestDeadline, quoteBuy } from './trade';
+import {
+  MAX_DISTRIBUTION_FEE_BPS,
+  type MarketKey,
+  PRICE_MOVE_WINDOW_SECS,
+  type TradeState,
+  buyInstructions,
+  distributionFee,
+  earliestDeadline,
+  premiumBudget,
+  quoteBuy,
+} from './trade';
 
 const T0 = 1_800_000_000n;
 const KEY = address('11111111111111111111111111111111');
@@ -131,4 +142,46 @@ test('a Yes bound stops short of the level and of the most Yes may cost', () => 
   const q = quoteBuy(state(), close, Side.Yes, COVER, 0);
   if (q.problem === null) assert.ok(q.maxCost <= costOf(COVER, fromBps(PARAMS.maxYesPriceBps)));
   else assert.equal(q.problem, 'yes-not-offered');
+});
+
+test('a distribution fee rounds up, stays inside its cap, and fits the budget it was split from', () => {
+  assert.equal(distributionFee(25_000_000n, 100), 250_000n); // 1% of $25
+  assert.equal(distributionFee(1n, 100), 1n); // never rounds a fee down to nothing
+  assert.equal(distributionFee(25_000_000n, 0), 0n);
+  assert.throws(() => distributionFee(1n, MAX_DISTRIBUTION_FEE_BPS + 1), RangeError);
+  assert.throws(() => distributionFee(1n, 1.5), RangeError);
+  assert.throws(() => distributionFee(-1n, 100), RangeError);
+  for (const bps of [0, 1, 37, 100, 250, MAX_DISTRIBUTION_FEE_BPS]) {
+    for (const amount of [1n, 99n, 1_000_000n, 25_000_000n, 123_456_789n]) {
+      const premium = premiumBudget(amount, bps);
+      const spent = premium + distributionFee(premium, bps);
+      assert.ok(spent <= amount, `${bps} bps of ${amount}: spent ${spent}`);
+      // and nothing is left on the table: one more unit of premium would not fit
+      assert.ok(premium + 1n + distributionFee(premium + 1n, bps) > amount, `${bps} bps of ${amount}: premium ${premium} not the most`);
+    }
+  }
+});
+
+test('the fee is paid after the buy, from the buyer, to the distributor, or not at all', async () => {
+  const addrs = await airbagAddresses();
+  const buyer = createNoopSigner(address('8f3aZHt4eiTPqs9GrYusbqRhb1xtTfYcD2pGoTviLAhe'));
+  const treasury = address('Fp7bMCqeULgP76v8hgT1KUNRdAGRso6j8k3qpdiSbi7q');
+  const base = { buyer, addrs, key: up, side: Side.Yes, shares: COVER, maxCost: 10_000_000n, priceAccount: KEY, createMarket: true, openPosition: true };
+
+  const plain = await buyInstructions(base);
+  assert.equal(plain.at(-1)!.programAddress, AIRBAG_PROGRAM_ADDRESS);
+
+  const withFee = await buyInstructions({ ...base, fee: { usdcAccount: treasury, amount: 250_000n } });
+  assert.equal(withFee.length, plain.length + 1);
+  assert.equal(withFee.at(-2)!.programAddress, AIRBAG_PROGRAM_ADDRESS); // the buy comes first
+  const transfer = parseTransferCheckedInstruction(withFee.at(-1) as Parameters<typeof parseTransferCheckedInstruction>[0]);
+  const [buyerUsdc] = await findAssociatedTokenPda({ owner: buyer.address, mint: addrs.usdcMint, tokenProgram: TOKEN_PROGRAM_ADDRESS });
+  assert.equal(transfer.accounts.source.address, buyerUsdc);
+  assert.equal(transfer.accounts.destination.address, treasury);
+  assert.equal(transfer.accounts.authority.address, buyer.address);
+  assert.equal(transfer.data.amount, 250_000n);
+  assert.equal(transfer.data.decimals, 6);
+
+  const zero = await buyInstructions({ ...base, fee: { usdcAccount: treasury, amount: 0n } });
+  assert.equal(zero.length, plain.length);
 });

@@ -24,6 +24,7 @@ import {
   findAssociatedTokenPda,
   getCreateAssociatedTokenIdempotentInstruction,
   getTokenDecoder,
+  getTransferCheckedInstruction,
 } from '@solana-program/token';
 
 import {
@@ -275,6 +276,37 @@ export function adverseUnitPrice(
   return q.yesPrice < maxYes ? q.yesPrice : maxYes;
 }
 
+/**
+ * The most a distributor may take, in basis points of the premium: this app, or a venue
+ * that embeds Airbag cover next to its own positions. Above it the client refuses to build
+ * the buy, so a misconfigured integrator cannot quietly overcharge.
+ */
+export const MAX_DISTRIBUTION_FEE_BPS = 500;
+const USDC_DECIMALS = 6;
+
+/**
+ * The distribution fee on a premium, rounded up to a whole base unit like every other cost.
+ * The pool's spread is the liquidity providers' income and lives in the program; this fee is
+ * the distributor's, and rides in the same transaction as the buy, after it, so a buy that
+ * fails takes no fee.
+ */
+export function distributionFee(premium: bigint, bps: number): bigint {
+  if (!Number.isInteger(bps) || bps < 0 || bps > MAX_DISTRIBUTION_FEE_BPS) {
+    throw new RangeError(`fee must be a whole number of basis points from 0 to ${MAX_DISTRIBUTION_FEE_BPS}, got ${bps}`);
+  }
+  if (premium < 0n) throw new RangeError('premium must not be negative');
+  return (premium * BigInt(bps) + 9_999n) / 10_000n;
+}
+
+/** Of `amount` a buyer wants to spend in all, the most that may go to the premium so premium plus fee fits. */
+export function premiumBudget(amount: bigint, bps: number): bigint {
+  distributionFee(0n, bps);
+  if (amount <= 0n) return 0n;
+  let premium = (amount * 10_000n) / (10_000n + BigInt(bps));
+  while (premium > 0n && premium + distributionFee(premium, bps) > amount) premium -= 1n;
+  return premium;
+}
+
 export type BuyRequest = {
   buyer: TransactionSigner;
   addrs: AirbagAddresses;
@@ -288,6 +320,8 @@ export type BuyRequest = {
   openPosition: boolean;
   /** Create the buyer's USDC account in the same transaction. */
   createUsdcAccount?: boolean;
+  /** A distribution fee, paid from the buyer's USDC to this token account after the buy. */
+  fee?: { usdcAccount: Address; amount: bigint };
 };
 
 export async function marketAndPosition(addrs: AirbagAddresses, key: MarketKey, holder: Address) {
@@ -296,7 +330,7 @@ export async function marketAndPosition(addrs: AirbagAddresses, key: MarketKey, 
   return { market, position };
 }
 
-/** Every instruction a buy needs, in order: market, position, then the buy itself. */
+/** Every instruction a buy needs, in order: market, position, the buy itself, then any distribution fee. */
 export async function buyInstructions(r: BuyRequest): Promise<Instruction[]> {
   const a = r.addrs;
   const { market, position } = await marketAndPosition(a, r.key, r.buyer.address);
@@ -343,5 +377,17 @@ export async function buyInstructions(r: BuyRequest): Promise<Instruction[]> {
       maxCost: r.maxCost,
     }),
   );
+  if (r.fee && r.fee.amount > 0n) {
+    instructions.push(
+      getTransferCheckedInstruction({
+        source: buyerUsdc,
+        mint: a.usdcMint,
+        destination: r.fee.usdcAccount,
+        authority: r.buyer,
+        amount: r.fee.amount,
+        decimals: USDC_DECIMALS,
+      }),
+    );
+  }
   return instructions;
 }
