@@ -20,6 +20,8 @@ import {
 
 import { ActivityFeed } from '@/components/activity/feed';
 import { BuyAction } from '@/components/buy-action';
+import { sharesFor } from '@/components/board/ticket';
+import { PriceChart } from '@/components/price-chart';
 import { CONNECT_EVENT } from '@/components/wallet-button';
 import { useAccountState } from '@/hooks/use-account';
 import { useActivity } from '@/hooks/use-activity';
@@ -110,8 +112,8 @@ export function MarketView({ id }: { id: string }) {
         <div className="span-6 start-7 chapter-text">
           <p className={`phase phase--${phase.kind}`}>{statusText(phase, m, now)}</p>
           <p className="t-lead muted">
-            Each Yes pays $1 if a verified Pyth price {up ? 'at or above' : 'at or below'} {price(m.level)} is published
-            before the deadline; otherwise each No pays $1.
+            Yes wins if SOL {up ? 'reaches' : 'drops to'} {price(m.level)} at any moment before the deadline, going by Pyth&rsquo;s
+            price. If it never does, No wins. Each winning share pays $1.
           </p>
           <a className="link" href={explorerAddress(id)} target="_blank" rel="noreferrer">
             See market {short(id)} on the explorer
@@ -125,15 +127,22 @@ export function MarketView({ id }: { id: string }) {
             <div className="ticket__head">
               <p id="state-h" className="ticket__title">
                 {phase.kind === 'open'
-                  ? 'Live on Pyth'
+                  ? 'Where SOL is now'
                   : phase.kind === 'late' || phase.kind === 'resolvable'
-                    ? 'Past the deadline'
+                    ? 'Deadline passed'
                     : m.status.__kind === 'ResolvedYes'
-                      ? 'The proof'
-                      : 'Resolved as No'}
+                      ? 'SOL got there: Yes won'
+                      : 'SOL never got there: No won'}
               </p>
-              <span className="ui-meta">By the program&rsquo;s own rules, at chain time</span>
+              <span className="ui-meta">Checked on chain by the program</span>
             </div>
+            <PriceChart
+              range={m.deadline - m.openedAt <= 5n * 3_600n ? '5h' : m.deadline - m.openedAt <= 86_400n ? '1d' : '12d'}
+              live={{ price: Number(board.trade.price.price) / 1e8, time: Number(board.trade.price.publishTime) }}
+              lines={[{ price: Number(m.level) / 1e8, label: up ? 'Yes if SOL reaches' : 'Yes if SOL drops to', tone: 'yes' }]}
+              height={190}
+              label={`SOL price chart with this market's level, ${price(m.level)}`}
+            />
             <StatePanel id={id} m={m} board={board} now={now} phase={phase} />
             <Book m={m} nowSeconds={nowSeconds} />
           </section>
@@ -199,11 +208,11 @@ function StatePanel({ id, m, board, now, phase }: { id: string; m: Market; board
             <dd className="mono">{move(m.level, spot)}</dd>
           </div>
           <div>
-            <dt>Chance of a touch</dt>
-            <dd className="mono">{yes.probability > 0n ? pct(yes.probability) : 'n/a'}</dd>
+            <dt>Chance</dt>
+            <dd className="mono">{pct(yes.probability)}</dd>
           </div>
           <div>
-            <dt>Yes · No, per $1</dt>
+            <dt>Yes · No price</dt>
             <dd className="mono">
               {yes.unitPrice > 0n ? cents(yes.unitPrice) : 'n/a'} · {no.unitPrice > 0n ? cents(no.unitPrice) : 'n/a'}
             </dd>
@@ -257,7 +266,7 @@ function StatePanel({ id, m, board, now, phase }: { id: string; m: Market; board
       <div className="state">
         <dl className="state__nums">
           <div>
-            <dt>Pyth price that proved it</dt>
+            <dt>Pyth price that hit the level</dt>
             <dd className="mono">{price(st.price, -8, 4)}</dd>
           </div>
           <div>
@@ -281,7 +290,7 @@ function StatePanel({ id, m, board, now, phase }: { id: string; m: Market; board
               proof with an earlier verified touch: the earliest touch wins, so a later one can never be picked.
             </>
           ) : (
-            <>Yes pays $1 per share. The keeper pushes every payout; a holder can also claim their own.</>
+            <>Each Yes share pays $1. Payouts are sent to every winner automatically; you can also claim yours yourself.</>
           )}
         </p>
         {proof && (
@@ -308,19 +317,19 @@ function Book({ m, nowSeconds }: { m: Market; nowSeconds: number }) {
   return (
     <dl className="book">
       <div>
-        <dt>Yes, paid if touched</dt>
+        <dt>Yes shares sold</dt>
         <dd className="mono">{usd(m.yesShares)}</dd>
       </div>
       <div>
-        <dt>No, paid if not</dt>
+        <dt>No shares sold</dt>
         <dd className="mono">{usd(m.noShares)}</dd>
       </div>
       <div>
-        <dt>Premiums paid in</dt>
+        <dt>Paid in by traders</dt>
         <dd className="mono">{usd(m.yesPremiums + m.noPremiums)}</dd>
       </div>
       <div>
-        <dt>Held back by the pool</dt>
+        <dt>Locked for payouts</dt>
         <dd className="mono">{usd(m.reserved)}</dd>
       </div>
       <div>
@@ -337,13 +346,18 @@ function Book({ m, nowSeconds }: { m: Market; nowSeconds: number }) {
 
 function BuyBox({ m, board, now }: { m: Market; board: Board; now: bigint }) {
   const [side, setSide] = useState<Side>(Side.Yes);
-  const [payoutText, setPayoutText] = useState('100');
+  const [amountText, setAmountText] = useState('25');
   const buying = useBuy();
   const key = { level: m.level, deadline: m.deadline, direction: m.direction };
   const state = { ...board.trade, chainTime: now, market: m };
-  const shares = parseUsd(payoutText);
-  const q = shares && shares > 0n ? quoteBuy(state, key, side, shares, SLIPPAGE_BPS) : null;
+  const quote = (s: Side) => (n: bigint) => quoteBuy(state, key, s, n, SLIPPAGE_BPS);
+  const amount = parseUsd(amountText);
+  const sized = amount ? sharesFor(amount, quote(side)) : null;
+  const shares = sized?.shares ?? null;
+  const q = sized?.q ?? null;
   const yes = side === Side.Yes;
+  const yesPrice = quote(Side.Yes)(1_000_000n).unitPrice;
+  const noPrice = quote(Side.No)(1_000_000n).unitPrice;
   const pick = (s: Side) => {
     buying.reset();
     setSide(s);
@@ -354,31 +368,29 @@ function BuyBox({ m, board, now }: { m: Market; board: Board; now: bigint }) {
       <p id="trade-h" className="ticket__title">
         Trade this market
       </p>
-      <div className="seg" role="group" aria-label="Side">
-        <button type="button" aria-pressed={yes} onClick={() => pick(Side.Yes)}>
-          Yes, it touches
+      <div className="seg seg--sides" role="group" aria-label="Side">
+        <button type="button" className="side side--yes" aria-pressed={yes} onClick={() => pick(Side.Yes)}>
+          Yes <span className="mono">{yesPrice > 0n ? cents(yesPrice) : 'n/a'}</span>
         </button>
-        <button type="button" aria-pressed={!yes} onClick={() => pick(Side.No)}>
-          No, it never does
+        <button type="button" className="side side--no" aria-pressed={!yes} onClick={() => pick(Side.No)}>
+          No <span className="mono">{cents(noPrice)}</span>
         </button>
       </div>
-      <div className="ticket__fields ticket__fields--one">
-        <div className="field">
-          <label htmlFor="m-payout">Payout if right, in USDC</label>
-          <input id="m-payout" inputMode="decimal" value={payoutText} onChange={(e) => setPayoutText(e.target.value)} />
+      <div className="field">
+        <label htmlFor="m-amount">Amount</label>
+        <div className="money">
+          <span className="money__sign">$</span>
+          <input id="m-amount" inputMode="decimal" value={amountText} onChange={(e) => setAmountText(e.target.value)} />
         </div>
       </div>
-      {q && (
-        <dl className="ticket__terms">
-          <div>
-            <dt>Price per $1</dt>
-            <dd className="mono">{q.unitPrice > 0n ? cents(q.unitPrice) : 'n/a'}</dd>
-          </div>
-          <div>
-            <dt>You pay</dt>
-            <dd className="mono ticket__cost">{q.cost > 0n ? usd(q.cost) : 'n/a'}</dd>
-          </div>
-        </dl>
+      <div className="win">
+        <span className="win__label">To win</span>
+        <b className="win__amount mono">{shares ? usd(shares) : '$0.00'}</b>
+      </div>
+      {sized?.capped && q && (
+        <p className="ticket__note">
+          This market can pay out at most {usd(shares ?? 0n)} right now, so your order is {usd(q.cost)} instead.
+        </p>
       )}
       {q?.problem && <p className="ticket__problem">{problemText(q.problem, board.trade.pool.params.minOrder)}</p>}
       <BuyAction
@@ -421,7 +433,7 @@ function MyPosition({ id, m, board, phase }: { id: Address; m: Market; board: Bo
       ) : (
         <p className="t-body">
           {paid !== null && paid > 0n ? `Pays ${usd(paid)}.` : 'This side did not win.'}{' '}
-          {claimable ? 'The keeper pushes it to your wallet; you can also claim it now.' : 'Claims open after the challenge window.'}
+          {claimable ? 'It is being sent to your wallet automatically, or you can claim it now.' : 'Payouts start 30 seconds after the proof.'}
         </p>
       )}
       {claimable && (
