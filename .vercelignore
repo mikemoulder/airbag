@@ -1,0 +1,15 @@
+# Vercel uploads only what the app build needs. Everything else stays local: .env and its
+# RPC key, keypairs, the Rust target folder, notes.
+/*
+!/app
+!/clients
+!/keeper
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+**/node_modules
+**/.next
+**/.taste-skill
+**/.env*
+**/*.md
+**/*.tsbuildinfo
