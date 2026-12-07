@@ -67,3 +67,6 @@ keeper/.state/
 app/next-env.d.ts
 app/.taste-skill/
 .taste-skill/
+
+# Vercel project link (local)
+.vercel
