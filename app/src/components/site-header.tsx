@@ -6,7 +6,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { Mark } from './logo';
 import { WalletButton } from './wallet-button';
 
 export const MAIN_ACTION = 'Start trading';
@@ -31,7 +30,6 @@ export function SiteHeader() {
           Skip to content
         </a>
         <Link className="nav__logo" href="/">
-          <Mark />
           Airbag
         </Link>
         <nav className="nav__links" aria-label="Main">

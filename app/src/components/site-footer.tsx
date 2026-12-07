@@ -7,7 +7,6 @@ import { AIRBAG_PROGRAM_ADDRESS } from '@airbag/client';
 
 import { explorerAddress } from '@/lib/links';
 
-import { Mark } from './logo';
 import { MAIN_ACTION, MAIN_ACTION_HREF } from './site-header';
 
 const ARROW = (
@@ -40,7 +39,6 @@ export function SiteFooter() {
           <div className="grid">
             <div className="span-4 stack-4">
               <Link className="nav__logo" href="/">
-                <Mark />
                 Airbag
               </Link>
               <p className="footer__lede">Yes or No markets on the SOL price, settled by Pyth.</p>
