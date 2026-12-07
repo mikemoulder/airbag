@@ -309,7 +309,7 @@ try {
   } else {
     await click(
       `the ${DEADLINE} deadline`,
-      `[...document.querySelectorAll('[aria-label="Deadline"] button')].find((b) => b.textContent.trim() === ${JSON.stringify(DEADLINE)})`,
+      `[...document.querySelectorAll('[aria-label="Deadline"] button')].find((b) => (b.dataset.id ?? b.textContent.trim()) === ${JSON.stringify(DEADLINE)})`,
     );
     // A quote between 20 and 60 cents, closest to 35: a real bet, neither a sure thing nor a lottery ticket.
     const quote = await waitFor<string>(

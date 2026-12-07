@@ -21,7 +21,7 @@ export function BuyAction({
   label,
   onBuy,
   opensMarket,
-  connectLabel = 'Buy with a Solana wallet',
+  connectLabel = 'Connect a wallet to buy',
   doneText = 'Bought.',
 }: {
   q: BuyQuote | null;
@@ -74,14 +74,13 @@ export function BuyAction({
       )}
       {ready && (
         <p className="t-small muted">
-          Charged at most {usd(q.maxCost)} if SOL moves {q.side === Side.Yes ? 'toward' : 'away from'} the level before it lands:
-          room for a two-standard-deviation move over a minute.
-          {opensMarket ? ' Opening a new market adds a small SOL deposit for its account.' : ''}
+          If SOL moves before your order lands, the price can change a little. You will never be charged more than {usd(q.maxCost)}.
+          {opensMarket ? ' First trade on this market, so your wallet also pays a small SOL fee to open it.' : ''}
         </p>
       )}
       {lowSol && (
         <p className="t-small">
-          This wallet needs devnet SOL for fees:{' '}
+          You need a little devnet SOL for fees. Get some free at{' '}
           <a className="link" href="https://faucet.solana.com" target="_blank" rel="noreferrer">
             faucet.solana.com
           </a>
@@ -101,7 +100,7 @@ export function BuyAction({
         {sent.status === 'failed' && <p className="ticket__problem">{sent.message}</p>}
         {faucet.state.status === 'done' && (
           <p className="t-small">
-            $1,000 of test USDC arrived.{' '}
+            $1,000 test USDC added.{' '}
             <a className="link" href={explorerTx(faucet.state.signature)} target="_blank" rel="noreferrer">
               View transaction
             </a>

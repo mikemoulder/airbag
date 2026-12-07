@@ -66,16 +66,16 @@
 .seg--sm > button { min-height: 30px; min-width: 40px; padding: 0 10px; font: 500 13px/1 var(--font-mono); }
 
 /* the level list */
-.ladder__head, .ladder__row { display: grid; grid-template-columns: minmax(96px, 1fr) minmax(0, 1.25fr) 72px 72px; align-items: center; gap: 12px; padding: 0 16px; }
+.ladder__head, .ladder__row { display: grid; grid-template-columns: minmax(120px, 1.4fr) minmax(64px, 0.8fr) 176px; align-items: center; gap: 12px; padding: 0 16px; }
 .ladder__head { min-height: 32px; font-size: 13px; color: var(--u-muted, var(--muted)); border-bottom: 1px solid var(--u-line, var(--line)); }
 .ladder__right { justify-self: end; text-align: right; }
-.ladder__row { min-height: 38px; }
+.ladder__row { min-height: 46px; }
 .ladder__row + .ladder__row { border-top: 1px solid var(--u-line, var(--line)); }
 .ladder__row:hover { background: var(--u-fill, transparent); }
 .ladder__level { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
 .ladder__level .mono { font-weight: 500; }
 .ladder__chance { display: flex; align-items: center; gap: 8px; min-width: 0; font-variant-numeric: tabular-nums; }
-.ladder__chance .mono { min-width: 48px; text-align: right; }
+.ladder__chance b { min-width: 48px; text-align: right; font-size: 15px; font-weight: 600; }
 .bar { position: relative; flex: 1 1 auto; height: 4px; border-radius: 999px; background: var(--u-fill-2, var(--surface)); overflow: hidden; }
 .bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--u-ink, var(--ink)); opacity: 0.72; }
 .ladder__spot {
@@ -91,6 +91,57 @@
 .px:hover:not(:disabled) { border-color: var(--ink); }
 .px[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .px:disabled { color: var(--muted); cursor: not-allowed; background: var(--u-fill, var(--surface)); }
+
+/* Yes in green, No in red, as every prediction market shows them */
+:root { --yes: #12804a; --yes-bg: #e7f5ed; --yes-line: #9fd5b6; --no: #c4302b; --no-bg: #fcebea; --no-line: #f0b1ae; }
+.ladder__buy { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.ladder__buyhead { padding-right: 4px; }
+.ladder__arrow { font-weight: 700; font-size: 14px; }
+.ladder__arrow.is-up { color: var(--yes); }
+.ladder__arrow.is-down { color: var(--no); }
+.px { min-height: 34px; font-family: var(--font-text); font-weight: 600; }
+.px__side { font-weight: 500; }
+.px--yes { background: var(--yes-bg); border-color: var(--yes-line); color: var(--yes); }
+.px--no { background: var(--no-bg); border-color: var(--no-line); color: var(--no); }
+.px--yes:hover:not(:disabled) { border-color: var(--yes); }
+.px--no:hover:not(:disabled) { border-color: var(--no); }
+.px--yes[aria-pressed="true"] { background: var(--yes); border-color: var(--yes); color: #fff; }
+.px--no[aria-pressed="true"] { background: var(--no); border-color: var(--no); color: #fff; }
+.px:active:not(:disabled) { transform: translateY(1px); }
+
+/* the window bar: SOL's mark, its live price, and what settles it */
+.brand { display: inline-block; flex: none; border-radius: 50%; vertical-align: middle; }
+.brand--phoenix, .brand--pyth { border-radius: 22%; }
+.app__settles { display: inline-flex; align-items: center; gap: 6px; }
+.spot { align-items: center; }
+.spot__age { font-size: 12px; color: var(--u-muted, var(--muted)); }
+.spot__age--live { display: inline-flex; align-items: center; gap: 5px; color: var(--yes); font-weight: 500; }
+.spot__age--live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--yes); }
+
+/* the price chart */
+.pchart { position: relative; padding: 12px 12px 4px 16px; border-bottom: 1px solid var(--u-line); }
+.pchart__plot { width: 100%; }
+.pchart__src { margin: 2px 0 0; font-size: 11px; }
+.seg--6 > button { min-width: 0; padding: 0 9px; font: 500 12.5px/1 var(--font-text); white-space: nowrap; }
+
+/* the ticket: Yes or No, an amount, what it wins */
+.seg--sides { grid-template-columns: 1fr 1fr; padding: 0; gap: 8px; background: none; }
+.seg--sides > .side { min-height: 48px; border: 1px solid; font: 600 15px/1 var(--font-text); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.seg--sides > .side--yes { background: var(--yes-bg); border-color: var(--yes-line); color: var(--yes); }
+.seg--sides > .side--no { background: var(--no-bg); border-color: var(--no-line); color: var(--no); }
+.seg--sides > .side--yes[aria-pressed="true"] { background: var(--yes); border-color: var(--yes); color: #fff; }
+.seg--sides > .side--no[aria-pressed="true"] { background: var(--no); border-color: var(--no); color: #fff; }
+.ticket__explain { margin: 0; font-size: 13.5px; line-height: 19px; color: var(--ink); }
+.money { position: relative; display: flex; align-items: center; }
+.money__sign { position: absolute; left: 12px; color: var(--u-muted, var(--muted)); font: 500 15px/1 var(--font-mono); pointer-events: none; }
+.ticket .field .money input { width: 100%; padding-left: 26px; }
+.quick { display: flex; gap: 6px; margin-top: 2px; }
+.quick .chip-btn { min-height: 32px; }
+.win { display: grid; gap: 2px; padding: 14px 16px; border-radius: 10px; background: var(--yes-bg); }
+.win__label { font-size: 13px; color: var(--ink); }
+.win__amount { font-size: 28px; line-height: 34px; font-weight: 600; color: var(--yes); letter-spacing: -0.01em; }
+.win__profit { font-size: 13px; color: var(--yes); }
+.ticket__terms--quiet { background: none; padding: 0 2px; }
 
 /* the open pane: the order ticket, then the trader's positions */
 .ticket { display: grid; gap: 16px; padding: 20px 24px; }
@@ -129,8 +180,7 @@
 
 @media (min-width: 1024px) and (max-width: 1279px) {
   .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
-  .ladder__head, .ladder__row { grid-template-columns: minmax(84px, 1fr) 52px 64px 64px; gap: 8px; }
-  .ladder__chance .bar { display: none; }
+  .ladder__head, .ladder__row { grid-template-columns: minmax(100px, 1fr) 56px 160px; gap: 8px; }
   .ticket__grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 1279px) { #board .app.fill { flex: 1 0 auto; } }
@@ -147,10 +197,11 @@
   .app__bar > .ui-meta, .spot > .ui-meta, .app__tools > .ui-meta { display: none; }
   .app__tools { flex-direction: column; align-items: stretch; }
   .seg--sm > button, .seg > button { min-height: 44px; }
-  .ladder__head, .ladder__row { grid-template-columns: minmax(84px, 1fr) 68px 68px; padding: 0 12px; gap: 8px; }
-  .ladder__chance, .ladder__head > :nth-child(2) { display: none; }
-  .ladder__row { min-height: 48px; }
-  .px { min-width: 64px; min-height: 44px; }
+  .ladder__head, .ladder__row { grid-template-columns: minmax(0, 1fr) 44px 150px; padding: 0 12px; gap: 6px; }
+  .ladder__level .ui-meta { display: none; }
+  .ladder__row { min-height: 52px; }
+  .px { min-width: 0; min-height: 44px; padding: 0 6px; }
+  .seg--6 > button { min-height: 44px; }
   .ticket { padding: 20px 16px; }
   .ticket__grid { grid-template-columns: minmax(0, 1fr); }
   .ticket .field input { height: 44px; }
@@ -285,6 +336,11 @@
 /* ---- Protect: the board's window again. Phoenix on the left (the wallet, its SOL perps,
    Hawkeye's numbers for the one picked), the cover on the right (the ticket, then your positions) */
 main > section.app-page { --h: 1; }
+/* Protect grows with what it shows (a trade, its numbers, the chart and the cover) instead of scrolling inside */
+main > section.app-page#protect-app { height: auto; min-height: 100vh; min-height: 100svh; }
+main > section.app-page#protect-app > .wrap { height: auto; }
+main > section.app-page#protect-app > .wrap > .app.fill { flex: none; }
+#protect-app .app > .app__pane { overflow: visible; }
 /* Below 1280 the window grows with what it holds (the kit's .fill rule would hold it to the screen
    and cut its panes); this selector outweighs main > :is(section, .section) > .wrap > .fill. */
 @media (max-width: 1279px) { main > section.app-page > .wrap > .app.fill { flex: 1 0 auto; } }
@@ -446,3 +502,15 @@ main > section.app-page { --h: 1; }
 .viz__empty { position: absolute; left: 50%; top: 42%; translate: -50% -50%; margin: 0; max-width: calc(100% - 96px);
               padding: 6px 12px; border-radius: 999px; background: var(--u-bg, var(--bg)); color: var(--muted);
               font-size: 14px; line-height: 20px; text-align: center; }
+
+/* ---- the board's three steps for a first trade */
+.how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); align-self: end; }
+.how li { display: grid; gap: var(--s-2); align-content: start; font-size: var(--t-body); line-height: 1.45; color: var(--ink); }
+.how b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 600 14px/1 var(--font-text); }
+@media (max-width: 1023px) { .how { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); margin-top: var(--s-4); } .how li { grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: var(--s-3); } }
+.ticket__terms dd.risk { color: var(--no); font-weight: 600; }
+.protect-app .pchart { padding: 14px 16px 6px 24px; }
+.win--pay { background: var(--u-fill, var(--surface)); }
+.win--pay .win__amount { color: var(--ink); }
+.win--pay .win__profit { color: var(--yes); font-weight: 500; }
+.market-app .pchart { margin: 0 -24px 8px; padding-left: 24px; }
