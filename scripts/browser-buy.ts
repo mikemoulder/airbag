@@ -10,6 +10,9 @@
 //   npm run e2e:browser -- [--base http://localhost:3000] [--deadline 7d] [--side yes|no]
 //   npm run e2e:browser -- --page protect
 //   npm run e2e:browser -- --reject    the wallet declines the buy; the app must say so
+//   npm run e2e:browser -- --demo      a first visit with no wallet at all: one click on "Use a
+//                                      demo wallet", the server funds it, the app claims test
+//                                      USDC by itself, then the buy (the test key is not used)
 //
 // Needs the app running (npm run app) and Chrome (CHROME_PATH, or a standard install).
 // The test key (BROWSER_TEST_KEYPAIR_PATH, default ~/.config/solana/airbag-browser-test.json)
@@ -38,6 +41,7 @@ const DEADLINE = flag('deadline', '7d');
 const SIDE = flag('side', 'yes') === 'no' ? 'No' : 'Yes';
 const PROTECT = flag('page', 'markets') === 'protect';
 const REJECT = args.includes('--reject');
+const DEMO = args.includes('--demo');
 const RPC = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
 const KEY_PATH = home(process.env.BROWSER_TEST_KEYPAIR_PATH || '~/.config/solana/airbag-browser-test.json');
 const WALLET_NAME = 'Airbag Browser Test';
@@ -214,13 +218,17 @@ async function openPage(chrome: ChildProcess, profile: string, problems: string[
 
 // ---------------------------------------------------------------- the run
 const { seed, publicKey } = loadOrCreateKey();
-const address = getAddressDecoder().decode(publicKey);
-const { value: lamports } = await rpc<{ value: number }>('getBalance', [address, { commitment: 'confirmed' }]);
-if (lamports < MIN_LAMPORTS) {
-  console.log(`The test wallet ${address} has ${lamports / 1e9} devnet SOL. Send it about 0.1 and run again.`);
-  process.exit(1);
+let address = getAddressDecoder().decode(publicKey);
+if (DEMO) {
+  log(`a fresh browser with no wallet installed; app at ${BASE}`);
+} else {
+  const { value: lamports } = await rpc<{ value: number }>('getBalance', [address, { commitment: 'confirmed' }]);
+  if (lamports < MIN_LAMPORTS) {
+    console.log(`The test wallet ${address} has ${lamports / 1e9} devnet SOL. Send it about 0.1 and run again.`);
+    process.exit(1);
+  }
+  log(`test wallet ${address}, ${(lamports / 1e9).toFixed(3)} devnet SOL; app at ${BASE}`);
 }
-log(`test wallet ${address}, ${(lamports / 1e9).toFixed(3)} devnet SOL; app at ${BASE}`);
 
 const profile = mkdtempSync(path.join(tmpdir(), 'airbag-browser-'));
 const chrome = spawn(
@@ -256,23 +264,44 @@ try {
   await cdp('Page.enable');
   await cdp('Runtime.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await cdp('Page.addScriptToEvaluateOnNewDocument', {
-    source: walletScript(Buffer.concat([PKCS8_ED25519_PREFIX, seed]), publicKey, address),
-  });
+  if (!DEMO) {
+    await cdp('Page.addScriptToEvaluateOnNewDocument', {
+      source: walletScript(Buffer.concat([PKCS8_ED25519_PREFIX, seed]), publicKey, address),
+    });
+  }
   await cdp('Page.navigate', { url: `${BASE}${PROTECT ? '/protect' : '/'}` });
   await waitFor('the page', `document.querySelector('.wallet__button') !== null`, 60_000);
   log(`${PROTECT ? 'Protect' : 'Markets'} loaded`);
 
   await click('the wallet button', `document.querySelector('.wallet__button')`);
-  await click(
-    'the test wallet in the wallet list',
-    `[...document.querySelectorAll('.wallet__choice')].find((b) => b.textContent.includes(${JSON.stringify(WALLET_NAME)}))`,
-  );
+  if (DEMO) {
+    await click('the demo wallet button', `[...document.querySelectorAll('.wallet__demo button')].find((b) => b.textContent.includes('demo wallet'))`);
+  } else {
+    await click(
+      'the test wallet in the wallet list',
+      `[...document.querySelectorAll('.wallet__choice')].find((b) => b.textContent.includes(${JSON.stringify(WALLET_NAME)}))`,
+    );
+  }
   // Choosing a wallet closes the panel; the nav shows a dot once it is connected.
   await waitFor('the wallet to connect', `document.querySelector('.wallet__button .wallet__dot') !== null`);
   await click('the wallet button', `document.querySelector('.wallet__button')`);
-  await waitFor('the connected address', `document.querySelector('.wallet__address')?.textContent === ${JSON.stringify(address)}`);
-  log('connected through Wallet Standard');
+  if (DEMO) {
+    address = await waitFor<string>('the demo address', `document.querySelector('.wallet__address')?.textContent || null`);
+    log(`connected the demo wallet ${address}`);
+    // No click from here: the server sends devnet SOL, then the app claims test USDC itself.
+    const ready = await waitFor<string>(
+      'devnet SOL and test USDC to arrive',
+      `(() => { const p = document.querySelector('.wallet__panel'); const err = p?.querySelector('.wallet__error'); if (err) return 'error:' + err.textContent;
+        const dd = (label) => [...(p?.querySelectorAll('.wallet__balances div') ?? [])].find((x) => x.textContent.includes(label))?.querySelector('dd')?.textContent ?? '';
+        const usdc = Number(dd('Test USDC').replace(/[$,]/g, '')); return usdc >= 200 ? dd('SOL for fees') + ' SOL, ' + dd('Test USDC') + ' USDC' : null; })()`,
+      120_000,
+    );
+    if (ready.startsWith('error:')) throw new Error(`the demo wallet was not funded: ${ready.slice(6)}`);
+    log(`funded with no clicks: ${ready}`);
+  } else {
+    await waitFor('the connected address', `document.querySelector('.wallet__address')?.textContent === ${JSON.stringify(address)}`);
+    log('connected through Wallet Standard');
+  }
 
   const usdcText = await waitFor<string>(
     'the USDC balance',
@@ -351,9 +380,11 @@ try {
   } else {
     if (outcome.startsWith('error:')) throw new Error(`buy failed: ${outcome.slice(6)}`);
     const signature = signatureIn(outcome);
-    const wallet = await evaluate<{ signed: number; versions: unknown[] }>('window.__airbagWallet');
     log(`bought: ${signature}, confirmed ${((Date.now() - clicked) / 1000).toFixed(1)} s after the click`);
-    log(`the wallet signed ${wallet.signed} transaction(s), message versions ${JSON.stringify(wallet.versions)}`);
+    if (!DEMO) {
+      const wallet = await evaluate<{ signed: number; versions: unknown[] }>('window.__airbagWallet');
+      log(`the wallet signed ${wallet.signed} transaction(s), message versions ${JSON.stringify(wallet.versions)}`);
+    }
 
     // The receipt is rendered on the server from the chain; if its RPC has not seen the
     // transaction yet, the page says so and a reload a few seconds later finds it.

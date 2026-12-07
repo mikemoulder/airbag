@@ -30,6 +30,8 @@
 .wallet__balances dd { margin: var(--s-1) 0 0; font-size: var(--t-card); }
 .wallet__actions { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .wallet__disconnect { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--ink); }
+.wallet__demo { display: grid; gap: var(--s-2); margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--line, rgba(16,20,24,.1)); }
+.wallet__demo .btn { justify-self: start; }
 .wallet__error { color: var(--error, #b42318); font-size: var(--t-small); }
 
 /* ---- the board: the live product as the home page's app-frame (sections-library.md, app-frame).

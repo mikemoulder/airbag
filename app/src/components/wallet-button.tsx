@@ -10,7 +10,8 @@ import {
   useWallets,
 } from '@solana/kit-plugin-wallet/react';
 
-import { useTestUsdc } from '@/hooks/use-buy';
+import { FAUCET_USDC, useTestUsdc } from '@/hooks/use-buy';
+import { DEMO_FUNDED_EVENT, DEMO_WALLET_NAME, type DemoFundResult } from '@/lib/demo-wallet';
 import { useMounted } from '@/hooks/use-mounted';
 import { short, usd } from '@/lib/format';
 import { type AppClient, explorerTx } from '@/lib/kit';
@@ -29,7 +30,42 @@ export function WalletButton() {
   const account = faucet.account;
   const mounted = useMounted();
   const [open, setOpen] = useState(false);
+  const [demoNote, setDemoNote] = useState<{ text: string; error: boolean } | null>(null);
+  const claimed = useRef(false);
   const box = useRef<HTMLDivElement>(null);
+  const installed = wallets.filter((w) => w.name !== DEMO_WALLET_NAME);
+  const demo = wallets.find((w) => w.name === DEMO_WALLET_NAME);
+  const isDemo = connected?.wallet.name === DEMO_WALLET_NAME;
+  const { mutate } = account;
+
+  // The demo wallet asks the server for devnet SOL when it connects. On a grant, read the
+  // balance again soon instead of waiting for the next refresh.
+  useEffect(() => {
+    const onFunded = (e: Event) => {
+      const r = (e as CustomEvent<DemoFundResult>).detail;
+      if (r.funded) {
+        setDemoNote({ text: 'Sending devnet SOL for fees. Test USDC follows by itself.', error: false });
+        for (const ms of [2_500, 6_000, 12_000]) setTimeout(() => void mutate(), ms);
+      } else if (r.error || (r.message && !/already|enough SOL/.test(r.message))) {
+        setDemoNote({ text: r.error ?? r.message ?? 'The demo wallet was not funded.', error: true });
+      }
+    };
+    window.addEventListener(DEMO_FUNDED_EVENT, onFunded);
+    return () => window.removeEventListener(DEMO_FUNDED_EVENT, onFunded);
+  }, [mutate]);
+
+  // A demo wallet that has SOL but no test USDC claims it once, without a click: it signs
+  // without asking, so the visitor goes from nothing to ready to trade in one tap.
+  const data = account.data;
+  useEffect(() => {
+    if (!isDemo || !data || claimed.current || faucet.state.status !== 'idle') return;
+    if (data.lamports < 5_000_000n || (data.usdc !== null && data.usdc >= FAUCET_USDC / 10n)) return;
+    claimed.current = true;
+    void faucet.claim().then(() => {
+      setDemoNote(null);
+      for (const ms of [2_000, 6_000]) setTimeout(() => void mutate(), ms);
+    });
+  }, [isDemo, data, faucet, mutate]);
 
   useEffect(() => {
     if (!open) return;
@@ -80,11 +116,11 @@ export function WalletButton() {
       </button>
       {open && (
         <div className="wallet__panel" role="dialog" aria-label={connected ? 'Your wallet' : 'Choose a wallet'}>
-          {!connected && wallets.length > 0 && (
+          {!connected && installed.length > 0 && (
             <>
               <p className="t-label muted">Choose a wallet (devnet)</p>
               <ul className="wallet__list">
-                {wallets.map((w) => (
+                {installed.map((w) => (
                   <li key={w.name}>
                     <button
                       type="button"
@@ -103,7 +139,7 @@ export function WalletButton() {
               {connect.error ? <p className="wallet__error">The wallet did not connect. Try again.</p> : null}
             </>
           )}
-          {!connected && wallets.length === 0 && (
+          {!connected && installed.length === 0 && (
             <p className="t-small">
               No Solana wallet in this browser. Install{' '}
               <a className="link" href="https://phantom.com/download" target="_blank" rel="noreferrer">Phantom</a>,{' '}
@@ -112,9 +148,32 @@ export function WalletButton() {
               devnet and reload.
             </p>
           )}
+          {!connected && demo && (
+            <div className="wallet__demo">
+              <p className="t-label muted">{installed.length > 0 ? 'Or try it without your wallet' : 'Or try it now'}</p>
+              <button
+                type="button"
+                className="btn btn--primary btn--sm"
+                onClick={() => {
+                  claimed.current = false;
+                  connect.dispatch(demo);
+                  setOpen(false);
+                }}
+              >
+                Use a demo wallet
+              </button>
+              <p className="t-small muted">
+                A key kept in this browser, with test money only. Airbag sends it devnet SOL for fees and $1,000 of test USDC.
+              </p>
+            </div>
+          )}
           {connected && (
             <>
               <p className="t-label muted">{connected.wallet.name} on devnet</p>
+              {isDemo && (
+                <p className="t-small muted">Kept in this browser and signs without asking. Test money only; clearing site data removes it.</p>
+              )}
+              {isDemo && demoNote && <p className={demoNote.error ? 'wallet__error' : 't-small'}>{demoNote.text}</p>}
               <p className="wallet__address mono">{connected.account.address}</p>
               <dl className="wallet__balances">
                 <div>
