@@ -4,6 +4,7 @@
 verified Pyth price seconds after the touch, and one-click cover that pays a Phoenix
 perp trader when SOL reaches their liquidation price.**
 
+**[Open the app](https://airbag-blond.vercel.app)** (no wallet needed: choose "Use a demo wallet") ·
 [Program on devnet](https://explorer.solana.com/address/6yupBUCD1Qx1R6gvJaRYsiobvtQbNYNL9FquMSqhXmtT?cluster=devnet) ·
 [A touch proven on chain](https://explorer.solana.com/tx/53iVS3jyoKKDAikiF6jqXyZHUELer4X7B5xLGanaZ4zsemATt2yc9r4EYz66tUo99CcGQUd5jYXRUePNcEtgV4n2?cluster=devnet) ·
 [Its payout, 36 s later](https://explorer.solana.com/tx/25XfT4B23btHqMdkKM4vUhaDoCtCvaYgfiaP5ST2vQFwqtC693C7jhtCRdXrryfEUSQxe2HwG77AyF2RCdpqioZ1?cluster=devnet) ·
