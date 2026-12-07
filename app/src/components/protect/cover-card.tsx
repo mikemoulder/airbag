@@ -18,6 +18,7 @@ import { deadlineChoices } from '@/lib/ladder';
 import type { ProtectPosition } from '@/lib/protect-types';
 import { BuyAction } from '@/components/buy-action';
 import { type ChartLine, PriceChart } from '@/components/price-chart';
+import { feeOn } from '@/lib/fee';
 
 const DOLLAR = 1_000_000n;
 const COVER_DEADLINES = ['1d', '3d', '7d'];
@@ -180,7 +181,7 @@ export function CoverTicket({ p, board, now, nowSeconds }: { p: ProtectPosition;
         <div className="ticket__side">
           <div className="win win--pay">
             <span className="win__label">You pay</span>
-            <b className="win__amount mono">{q && q.cost > 0n ? usd(q.cost) : '$0.00'}</b>
+            <b className="win__amount mono">{q && q.cost > 0n ? usd(q.cost + feeOn(q.cost)) : '$0.00'}</b>
             <span className="win__profit">
               Get {shares ? usd(shares) : '$0'} back if SOL hits {price(level)} {until(choice.deadline - now)}
             </span>

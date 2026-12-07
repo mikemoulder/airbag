@@ -10,6 +10,7 @@ import {
   PYTH_SOL_USD_DEVNET,
   Side,
   canResolveNo,
+  premiumBudget,
   claimInstructions,
   claimsOpenAt,
   quoteBuy,
@@ -21,6 +22,7 @@ import {
 import { ActivityFeed } from '@/components/activity/feed';
 import { BuyAction } from '@/components/buy-action';
 import { sharesFor } from '@/components/board/ticket';
+import { FEE_BPS } from '@/lib/fee';
 import { PriceChart } from '@/components/price-chart';
 import { CONNECT_EVENT } from '@/components/wallet-button';
 import { useAccountState } from '@/hooks/use-account';
@@ -352,7 +354,7 @@ function BuyBox({ m, board, now }: { m: Market; board: Board; now: bigint }) {
   const state = { ...board.trade, chainTime: now, market: m };
   const quote = (s: Side) => (n: bigint) => quoteBuy(state, key, s, n, SLIPPAGE_BPS);
   const amount = parseUsd(amountText);
-  const sized = amount ? sharesFor(amount, quote(side)) : null;
+  const sized = amount ? sharesFor(premiumBudget(amount, FEE_BPS), quote(side)) : null;
   const shares = sized?.shares ?? null;
   const q = sized?.q ?? null;
   const yes = side === Side.Yes;

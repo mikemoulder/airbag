@@ -15,6 +15,7 @@ import {
 
 import { transactionEvents } from '@/lib/activity-server';
 import { price, short, usd } from '@/lib/format';
+import { FEE } from '@/lib/fee';
 import { explorerAddress, explorerTx } from '@/lib/links';
 import { isRateLimited, serverRpc } from '@/lib/server-rpc';
 
@@ -74,6 +75,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ sig: s
   }
   const { tx, events } = got;
   const blockTime = tx.blockTime === null ? null : Number(tx.blockTime);
+  const feePaid = treasuryReceived(tx);
   const markets = new Map<string, MarketView>();
   for (const e of events) {
     const m = 'market' in e.data ? (e.data.market as Address) : null;
@@ -139,6 +141,12 @@ export default async function ReceiptPage({ params }: { params: Promise<{ sig: s
                     <dt>Airbag events</dt>
                     <dd className="mono">{events.length}</dd>
                   </div>
+                  {feePaid !== null && feePaid > 0n && (
+                    <div>
+                      <dt>Airbag fee</dt>
+                      <dd className="mono">{usd(feePaid)}</dd>
+                    </div>
+                  )}
                 </dl>
                 <p className="ticket__note">
                   Events are read from the program&rsquo;s self-calls in this transaction, which only its event authority can sign, so
@@ -164,6 +172,24 @@ export default async function ReceiptPage({ params }: { params: Promise<{ sig: s
       </section>
     </main>
   );
+}
+
+/**
+ * What the fee treasury's USDC account gained in this transaction, from the token balances the
+ * node recorded before and after it, or null when the account is not in it.
+ */
+function treasuryReceived(tx: NonNullable<Awaited<ReturnType<typeof transactionEvents>>>['tx']): bigint | null {
+  if (!FEE || !tx.meta) return null;
+  const keys: string[] = [
+    ...tx.transaction.message.accountKeys,
+    ...(tx.meta.loadedAddresses?.writable ?? []),
+    ...(tx.meta.loadedAddresses?.readonly ?? []),
+  ];
+  const index = keys.indexOf(FEE.usdcAccount);
+  if (index < 0) return null;
+  const amount = (list: readonly { accountIndex: number; uiTokenAmount: { amount: string } }[] | null | undefined) =>
+    BigInt(list?.find((b) => b.accountIndex === index)?.uiTokenAmount.amount ?? '0');
+  return amount(tx.meta.postTokenBalances) - amount(tx.meta.preTokenBalances);
 }
 
 function AppBar({ meta }: { meta?: string }) {

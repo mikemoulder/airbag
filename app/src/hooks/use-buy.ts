@@ -25,6 +25,7 @@ import {
 
 import { type AppClient, addresses } from '@/lib/kit';
 import { usd } from '@/lib/format';
+import { FEE, feeOn } from '@/lib/fee';
 
 import { useAccountState } from './use-account';
 import { useSend } from './use-send';
@@ -99,6 +100,7 @@ export function useBuy() {
         priceAccount: PYTH_SOL_USD_DEVNET,
         createMarket: fresh.market === null,
         openPosition: !existing.exists,
+        fee: FEE ? { usdcAccount: FEE.usdcAccount, amount: feeOn(fq.cost) } : undefined,
       });
       setPreparing(false);
       return await send(label, instructions);

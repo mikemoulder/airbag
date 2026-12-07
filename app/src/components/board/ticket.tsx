@@ -6,13 +6,14 @@
 
 import { useEffect, useState } from 'react';
 
-import { type BuyQuote, Direction, Side, directionFor, marketKeyId, quoteBuy, roundToTick } from '@airbag/client';
+import { type BuyQuote, Direction, Side, directionFor, marketKeyId, premiumBudget, quoteBuy, roundToTick } from '@airbag/client';
 
 import type { Board } from '@/hooks/use-board';
 import { SLIPPAGE_BPS, problemText, useBuy } from '@/hooks/use-buy';
 import { cents, parsePrice, parseUsd, pct, price, until, usd, when } from '@/lib/format';
 import { BuyAction } from '@/components/buy-action';
 import { largestFitting } from '@/lib/cover';
+import { FEE_BPS } from '@/lib/fee';
 
 import type { Ladder } from './use-ladder';
 
@@ -90,7 +91,8 @@ export function Ticket({
   const noPrice = quote(Side.No)(1_000_000n);
 
   const amount = parseUsd(amountText);
-  const sized = amount ? sharesFor(amount, quote(active.side)) : null;
+  // The amount covers premium and fee together.
+  const sized = amount ? sharesFor(premiumBudget(amount, FEE_BPS), quote(active.side)) : null;
   const shares = sized?.shares ?? null;
   const q = sized?.q ?? null;
 

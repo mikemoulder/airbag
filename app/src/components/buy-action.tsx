@@ -9,6 +9,7 @@ import { type BuyQuote, Side } from '@airbag/client';
 
 import { type useBuy, useTestUsdc } from '@/hooks/use-buy';
 import { usd } from '@/lib/format';
+import { FEE_BPS, feeOn, feeText } from '@/lib/fee';
 import { explorerTx } from '@/lib/links';
 import { CONNECT_EVENT } from '@/components/wallet-button';
 
@@ -37,7 +38,9 @@ export function BuyAction({
   const ready = q !== null && q.problem === null && q.cost > 0n;
   const usdc = faucet.account.data?.usdc ?? null;
   const lamports = faucet.account.data?.lamports;
-  const shortOfUsdc = connected && ready && (usdc ?? 0n) < q.maxCost;
+  const fee = ready ? feeOn(q.cost) : 0n;
+  const most = ready ? q.maxCost + feeOn(q.maxCost) : 0n;
+  const shortOfUsdc = connected && ready && (usdc ?? 0n) < most;
   const lowSol = connected && lamports !== undefined && lamports < LOW_SOL;
   const sending = busy || faucet.state.status === 'pending';
 
@@ -69,12 +72,13 @@ export function BuyAction({
           }}
           disabled={sending || !ready}
         >
-          {sending ? 'Confirm in your wallet' : ready ? `${label} for ${usd(q.cost)}` : label}
+          {sending ? 'Confirm in your wallet' : ready ? `${label} for ${usd(q.cost + fee)}` : label}
         </button>
       )}
       {ready && (
         <p className="t-small muted">
-          If SOL moves before your order lands, the price can change a little. You will never be charged more than {usd(q.maxCost)}.
+          {FEE_BPS > 0 ? `Includes Airbag's ${feeText} fee, ${usd(fee)}. ` : ''}If SOL moves before your order lands, the price can change a
+          little. You will never be charged more than {usd(most)}.
           {opensMarket ? ' First trade on this market, so your wallet also pays a small SOL fee to open it.' : ''}
         </p>
       )}
