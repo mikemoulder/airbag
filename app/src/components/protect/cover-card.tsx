@@ -17,6 +17,7 @@ import { cents, parseUsd, pct, price, until, usd, when } from '@/lib/format';
 import { deadlineChoices } from '@/lib/ladder';
 import type { ProtectPosition } from '@/lib/protect-types';
 import { BuyAction } from '@/components/buy-action';
+import { type ChartLine, PriceChart } from '@/components/price-chart';
 
 const DOLLAR = 1_000_000n;
 const COVER_DEADLINES = ['1d', '3d', '7d'];
@@ -33,96 +34,64 @@ function coverOf(p: ProtectPosition, board: Board) {
   };
 }
 
-/** Phoenix's numbers for the position, with how far the cover's level sits from SOL now. */
+/** Phoenix's numbers for the position, on a real SOL chart with the entry and the liquidation line. */
 export function PositionFacts({ p, board }: { p: ProtectPosition; board: Board | undefined }) {
   const cover = board ? coverOf(p, board) : null;
-  const distance = cover && board ? (Number(cover.level) / Number(board.trade.price.price) - 1) * 100 : null;
+  const spot = board ? Number(board.trade.price.price) / 1e8 : null;
+  const level = cover ? Number(cover.level) / 1e8 : null;
+  const distance = level !== null && spot !== null ? (level / spot - 1) * 100 : null;
   return (
     <div className="pos-facts">
-      {cover && board && p.liquidation !== null && (
-        <PriceRail spot={Number(board.trade.price.price) / 1e8} level={Number(cover.level) / 1e8} liquidation={p.liquidation} />
-      )}
       <dl className="ticket__terms">
         <div>
-          <dt>Liquidated at</dt>
-          <dd className="mono">
+          <dt>Liquidation price</dt>
+          <dd className="mono risk">
             {p.liquidation !== null ? dollars(p.liquidation) : 'n/a'}
             {distance !== null && (
               <span className="muted">
                 {' '}
-                ({distance > 0 ? '+' : '−'}
-                {Math.abs(distance).toFixed(1)}%)
+                ({Math.abs(distance).toFixed(1)}% {distance > 0 ? 'above' : 'below'} now)
               </span>
             )}
           </dd>
         </div>
         <div>
-          <dt>Phoenix mark</dt>
-          <dd className="mono">{p.mark !== null ? dollars(p.mark) : 'n/a'}</dd>
+          <dt>You would lose</dt>
+          <dd className="mono">{p.lossToLiquidation !== null ? dollars(p.lossToLiquidation) : 'n/a'}</dd>
         </div>
         <div>
-          <dt>Collateral</dt>
+          <dt>Margin in the account</dt>
           <dd className="mono">{p.collateral !== null ? dollars(p.collateral) : 'n/a'}</dd>
         </div>
         <div>
-          <dt>Lost by liquidation</dt>
-          <dd className="mono">{p.lossToLiquidation !== null ? dollars(p.lossToLiquidation) : 'n/a'}</dd>
+          <dt>Phoenix price now</dt>
+          <dd className="mono">{p.mark !== null ? dollars(p.mark) : 'n/a'}</dd>
         </div>
       </dl>
       <p className="ticket__note">
-        Liquidation price from Hawkeye, Phoenix&rsquo;s own risk view, simulated on mainnet
-        {p.hawkeyeMs !== null ? ` in ${p.hawkeyeMs} ms` : ''}
-        {p.computeUnits !== null ? ` (${p.computeUnits.toLocaleString('en-US')} compute units)` : ''}. It counts every position in
-        subaccount {p.subaccount}, since Phoenix margins them together.
+        The liquidation price is the price where Phoenix closes your trade and keeps your margin. It comes from Hawkeye,
+        Phoenix&rsquo;s own risk engine{p.hawkeyeMs !== null ? `, read in ${p.hawkeyeMs} ms` : ''}, and counts every trade in this
+        account, because Phoenix shares margin between them.
       </p>
     </div>
   );
 }
 
-/**
- * Where the cover sits, to scale: SOL now on Pyth, the move the cover needs, and the level where
- * it pays (Phoenix's liquidation price, rounded toward spot onto the pool's grid). The rail spans
- * 50% of spot each way, wider when the level is further out, so a near liquidation looks near.
- */
-function PriceRail({ spot, level, liquidation }: { spot: number; level: number; liquidation: number }) {
-  const d = level / spot - 1;
-  const span = Math.max(0.5, Math.abs(d) * 1.25);
-  const at = (v: number) => ((v / spot - 1 + span) / (2 * span)) * 100;
-  const xs = at(spot);
-  const xc = at(level);
-  const down = level < spot;
-  const band = Math.abs(xc - xs);
-  // The spot's label runs away from the cover; the cover's runs toward spot when the band has room.
-  const coverInward = band > 24;
-  const move = `${d > 0 ? '+' : '−'}${Math.abs(d * 100).toFixed(1)}%`;
-  const usd2 = (v: number) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+/** The trade on a real SOL chart: its entry and the liquidation price the cover pays at. */
+export function PositionChart({ p, board }: { p: ProtectPosition; board: Board }) {
+  const cover = coverOf(p, board);
+  const spot = Number(board.trade.price.price) / 1e8;
+  const lines: ChartLine[] = [];
+  if (p.entry !== null) lines.push({ price: p.entry, label: 'Entry', tone: 'muted' });
+  if (cover) lines.push({ price: Number(cover.level) / 1e8, label: 'Liquidation, cover pays', tone: 'risk' });
   return (
-    <div
-      className="rail"
-      role="img"
-      aria-label={`SOL is ${usd2(spot)} on Pyth. The cover pays if it ${down ? 'falls' : 'rises'} ${move.slice(1)} to ${usd2(level)}; Phoenix liquidates at ${usd2(liquidation)}.`}
-    >
-      <span className="rail__line" />
-      <span className="rail__band" style={{ left: `${Math.min(xs, xc)}%`, width: `${band}%` }} />
-      <span className="rail__dot" style={{ left: `${xs}%` }} />
-      <span className="rail__tick" style={{ left: `${xc}%` }} />
-      <span className={`rail__label ${down ? 'rail__label--right' : 'rail__label--left'}`} style={{ left: `${xs}%` }}>
-        <b>SOL now</b>
-        <span className="mono">{usd2(spot)}</span>
-      </span>
-      <span
-        className={`rail__label ${down === coverInward ? 'rail__label--right' : 'rail__label--left'}`}
-        style={{ left: `${xc}%` }}
-      >
-        <b>Cover pays</b>
-        <span className="mono">{usd2(level)}</span>
-      </span>
-      {band > 14 && (
-        <span className="rail__move mono" style={{ left: `${(xs + xc) / 2}%` }}>
-          {move}
-        </span>
-      )}
-    </div>
+    <PriceChart
+      range="12d"
+      live={{ price: spot, time: Number(board.trade.price.publishTime) }}
+      lines={lines}
+      height={230}
+      label={`SOL price with this trade's entry${p.entry !== null ? ` at ${dollars(p.entry)}` : ''} and liquidation price${p.liquidation !== null ? ` at ${dollars(p.liquidation)}` : ''}`}
+    />
   );
 }
 
@@ -162,18 +131,18 @@ export function CoverTicket({ p, board, now, nowSeconds }: { p: ProtectPosition;
     <section className="ticket" aria-labelledby={`cover-${p.id}`}>
       <div className="ticket__head">
         <p id={`cover-${p.id}`} className="ticket__title">
-          Pays {shares ? usd(shares) : '$0'} if SOL {direction === Direction.Down ? 'falls to' : 'rises to'} {price(level)} by{' '}
+          Pays {shares ? usd(shares) : '$0'} if SOL {direction === Direction.Down ? 'drops to' : 'reaches'} {price(level)} by{' '}
           {when(choice.deadline, nowSeconds)}
         </p>
-        <span className="ui-meta">{until(choice.deadline - now)} of cover · settled on Pyth&rsquo;s signed price</span>
+        <span className="ui-meta">Cover ends {until(choice.deadline - now)}</span>
       </div>
       <div className="ticket__grid">
         <div className="ticket__form">
           <div className="field">
             <span className="field__label" id={`until-${p.id}`}>
-              Cover until
+              How long
             </span>
-            <div className="seg seg--sm" role="group" aria-labelledby={`until-${p.id}`}>
+            <div className="seg seg--sm seg--6" role="group" aria-labelledby={`until-${p.id}`}>
               {choices.map((c) => (
                 <button
                   key={c.id}
@@ -185,60 +154,55 @@ export function CoverTicket({ p, board, now, nowSeconds }: { p: ProtectPosition;
                     setDeadlineId(c.id);
                   }}
                 >
-                  {c.id}
+                  {c.label}
                 </button>
               ))}
             </div>
           </div>
           <div className="field">
-            <label htmlFor={`payout-${p.id}`}>Payout if it touches, in USDC</label>
-            <input
-              id={`payout-${p.id}`}
-              inputMode="decimal"
-              value={payoutText ?? (Number(suggested) / 1e6).toFixed(0)}
-              onChange={(e) => setPayoutText(e.target.value)}
-            />
+            <label htmlFor={`payout-${p.id}`}>Payout if SOL gets there</label>
+            <div className="money">
+              <span className="money__sign">$</span>
+              <input
+                id={`payout-${p.id}`}
+                inputMode="decimal"
+                value={payoutText ?? (Number(suggested) / 1e6).toFixed(0)}
+                onChange={(e) => setPayoutText(e.target.value)}
+              />
+            </div>
           </div>
           <p className="ticket__note">
             {poolLimit > 0n && poolLimit < wanted && payoutText === null
-              ? `The pool caps what it can lose on one market, so this covers ${usd(poolLimit)} of the ${usd(atStake)} at stake.`
-              : `Sized to what liquidation would cost: ${usd(atStake)}.`}
+              ? `The pool limits how much it pays on one market, so this covers ${usd(poolLimit)} of the ${usd(atStake)} you would lose.`
+              : `Set to what you would lose if liquidated, ${usd(atStake)}. You can change it.`}
           </p>
         </div>
         <div className="ticket__side">
-          {q && (
-            <dl className="ticket__terms">
-              <div>
-                <dt>Chance of a touch</dt>
-                <dd className="mono">{pct(q.probability)}</dd>
-              </div>
-              <div>
-                <dt>Price per $1</dt>
-                <dd className="mono">{q.unitPrice > 0n ? cents(q.unitPrice) : 'n/a'}</dd>
-              </div>
-              <div>
-                <dt>You pay</dt>
-                <dd className="mono ticket__cost">{q.cost > 0n ? usd(q.cost) : 'n/a'}</dd>
-              </div>
-              <div>
-                <dt>Covered for</dt>
-                <dd className="mono">{until(choice.deadline - now)}</dd>
-              </div>
-            </dl>
+          <div className="win win--pay">
+            <span className="win__label">You pay</span>
+            <b className="win__amount mono">{q && q.cost > 0n ? usd(q.cost) : '$0.00'}</b>
+            <span className="win__profit">
+              Get {shares ? usd(shares) : '$0'} back if SOL hits {price(level)} {until(choice.deadline - now)}
+            </span>
+          </div>
+          {q && !q.problem && (
+            <p className="ticket__note">
+              Chance it happens: {pct(q.probability)}. That is why cover this far away is cheap.
+            </p>
           )}
           {q?.problem && <p className="ticket__problem">{problemText(q.problem, minOrder)}</p>}
           <BuyAction
             q={q}
             buying={buying}
-            label="Protect"
+            label="Buy cover"
             onBuy={protect}
             opensMarket={!entry}
-            connectLabel="Buy cover with your wallet"
-            doneText="Protected."
+            connectLabel="Connect a wallet to buy cover"
+            doneText="You're covered."
           />
           <p className="ticket__note">
-            Airbag pays when Pyth&rsquo;s signed SOL price touches the level and never checks whether Phoenix liquidated anyone.
-            Phoenix liquidates on its own mark price, which tracks Pyth closely but not exactly.
+            Cover pays on Pyth&rsquo;s SOL price, not on what happens inside Phoenix. Phoenix uses its own price, which follows Pyth
+            closely but not exactly, so in rare cases one can trigger without the other.
           </p>
         </div>
       </div>

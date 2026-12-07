@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { Protect } from '@/components/protect/protect';
 
 export const metadata: Metadata = {
-  title: 'Protect: cover a Phoenix perp at its liquidation price',
+  title: 'Protect: insurance for your Phoenix trade',
   description:
-    'Airbag reads your open Phoenix perps, asks Phoenix’s risk engine where each is liquidated, and sells a Yes that pays the moment Pyth’s SOL price touches it.',
+    'If SOL hits your liquidation price on Phoenix, Airbag cover pays you back in USDC. Find your trade, pick 1, 3 or 7 days, pay a small fee.',
 };
 
 // One screen, like the home page's board: the heading row, then the live Protect window filling
@@ -18,17 +18,27 @@ export default function ProtectPage() {
         <div className="wrap">
           <div className="grid">
             <h1 id="protect-h" className="span-5 page-title">
-              Liquidation cover for Phoenix SOL perps
+              Insurance for your Phoenix trade
             </h1>
-            <div className="span-6 start-7 chapter-text">
-              <p className="t-lead muted">
-                Airbag reads a wallet&rsquo;s open Phoenix perps and each liquidation price from Hawkeye. One click buys a Yes
-                there: if Pyth&rsquo;s SOL price touches it first, the pool pays you in USDC.
-              </p>
-              <Link className="link" href="/#settlement">
-                See how a touch is settled
-              </Link>
-            </div>
+            <ol className="span-6 start-7 how" aria-label="How cover works">
+              <li>
+                <b>1</b>
+                <span>Paste your wallet or connect it. We find your open SOL trades on Phoenix.</span>
+              </li>
+              <li>
+                <b>2</b>
+                <span>Phoenix&rsquo;s risk engine gives us the exact price where your trade gets liquidated.</span>
+              </li>
+              <li>
+                <b>3</b>
+                <span>
+                  Pick 1, 3 or 7 days. If SOL hits that price in time, you get paid in USDC.{' '}
+                  <Link className="link" href="/#settlement">
+                    How payouts work
+                  </Link>
+                </span>
+              </li>
+            </ol>
           </div>
           <Protect />
         </div>

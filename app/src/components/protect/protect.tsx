@@ -17,8 +17,9 @@ import { short } from '@/lib/format';
 import type { AppClient } from '@/lib/kit';
 import { type ProtectPosition, type ProtectView, SAMPLE_WALLETS } from '@/lib/protect-types';
 import { Positions } from '@/components/board/positions';
+import { Brand } from '@/components/brand';
 
-import { CoverTicket, PositionFacts, dollars, sizeText } from './cover-card';
+import { CoverTicket, PositionChart, PositionFacts, dollars, sizeText } from './cover-card';
 
 async function readProtect(wallet: string): Promise<ProtectView> {
   const res = await fetch(`/api/protect/${wallet}`);
@@ -30,10 +31,10 @@ async function readProtect(wallet: string): Promise<ProtectView> {
 const utcTime = (iso: string) => `${new Date(iso).toISOString().slice(11, 19)} UTC`;
 
 const STATUS_TEXT: Record<Exclude<ProtectPosition['status'], 'found'>, string> = {
-  already_liquidatable: 'Phoenix would liquidate this position now: there is no price left to cover.',
-  no_price_in_bounds: 'Phoenix finds no liquidation price in the range it models: the collateral covers any move it checks.',
-  no_position: 'Phoenix’s risk view shows no position here any more. It may have just closed.',
-  error: 'Hawkeye did not answer for this position. Try again in a moment.',
+  already_liquidatable: 'Phoenix would liquidate this trade right now, so there is nothing left to cover.',
+  no_price_in_bounds: 'This trade has so much margin that Phoenix finds no liquidation price in any move it checks. Nothing to cover.',
+  no_position: 'Phoenix no longer shows this trade. It may have just closed.',
+  error: 'Phoenix did not answer for this trade. Try again in a moment.',
 };
 
 export function Protect() {
@@ -88,14 +89,14 @@ export function Protect() {
           <i />
           <i />
         </span>
-        <span className="ui-title">Airbag</span>
-        <span className="ui-meta">Protect</span>
+        <Brand name="phoenix" size={20} />
+        <span className="ui-title">Your Phoenix trades</span>
         <span className="ui-spacer" />
         {shown && (
           <span className={`ui-meta protect-app__source${shown.source === 'recorded' ? ' protect-app__source--recorded' : ''}`}>
             {shown.source === 'live'
-              ? `Live from Phoenix · read ${utcTime(shown.fetchedAt)}`
-              : `Recorded from Phoenix on ${shown.fetchedAt.slice(0, 10)}`}
+              ? `Live from Phoenix, updated ${utcTime(shown.fetchedAt)}`
+              : `Saved from Phoenix on ${shown.fetchedAt.slice(0, 10)}`}
           </span>
         )}
       </div>
@@ -107,7 +108,7 @@ export function Protect() {
           </label>
           <input
             id="p-wallet"
-            placeholder={mine ? short(mine) : 'Any Solana wallet on Phoenix'}
+            placeholder={mine ? short(mine) : 'Paste a Solana wallet address'}
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             spellCheck={false}
@@ -116,7 +117,7 @@ export function Protect() {
             aria-invalid={typedError ? true : undefined}
           />
           <button type="submit" className="btn btn--secondary">
-            Find positions
+            Find trades
           </button>
           <p id="p-wallet-status" role="status" className="lookup-bar__status ticket__problem">
             {typedError}
@@ -126,15 +127,15 @@ export function Protect() {
         <div className="protect-app__body">
           <p className="protect-app__hint">
             {sample
-              ? `Showing a public Phoenix trader, ${short(wallet!)}. Positions are public: look up any wallet${mine ? '' : ', or connect yours'}.`
+              ? `Example: a real trader on Phoenix (${short(wallet!)}). Trades on Phoenix are public, so you can look up any wallet${mine ? '' : ' or connect yours'}.`
               : wallet && wallet === mine
-                ? `Showing your connected wallet, ${short(wallet)}.`
+                ? `Your wallet, ${short(wallet)}.`
                 : wallet
                   ? `Showing ${short(wallet)}.`
                   : ''}
           </p>
           <div className="protect-app__samples" role="group" aria-label="Wallets to look up">
-            <span className="protect-app__hint">Public traders, positions change:</span>
+            <span className="protect-app__hint">More examples:</span>
             {SAMPLE_WALLETS.map((w) => (
               <button key={w} type="button" className="chip-btn mono" aria-pressed={wallet === w} onClick={() => pick(w)}>
                 {short(w)}
@@ -149,18 +150,18 @@ export function Protect() {
 
           {!shown ? (
             <p className="protect-app__state">
-              {error ? error.message : isLoading || wallet ? 'Reading Phoenix positions and asking Hawkeye for liquidation prices.' : ''}
+              {error ? error.message : isLoading || wallet ? 'Looking up trades on Phoenix.' : ''}
             </p>
           ) : positions.length === 0 ? (
             <p className="protect-app__state">
-              No open SOL perp on Phoenix for this wallet{shown.others.length > 0 ? '' : ', and nothing else open either'}.
+              No open SOL trade on Phoenix for this wallet{shown.others.length > 0 ? '' : ', and nothing else open either'}.
             </p>
           ) : (
             <>
               {shown.source === 'recorded' && shown.note && <p className="ticket__note">{shown.note}</p>}
-              <div className="pos-list" role="group" aria-label="SOL perps on Phoenix">
+              <div className="pos-list" role="group" aria-label="SOL trades on Phoenix">
                 <div className="pos-list__head" aria-hidden="true">
-                  <span>SOL-PERP</span>
+                  <span>SOL trade</span>
                   <span className="pos-row__num">Entry</span>
                   <span className="pos-row__num">Liquidation</span>
                 </div>
@@ -176,7 +177,7 @@ export function Protect() {
                       <b>
                         {p.side === 'long' ? 'Long' : 'Short'} {sizeText(p.size)} SOL
                       </b>
-                      <span className="ui-meta">Subaccount {p.subaccount}</span>
+                      <span className="ui-meta">{p.side === 'long' ? 'Bets SOL goes up' : 'Bets SOL goes down'}</span>
                     </span>
                     <span className="pos-row__num mono">{dollars(p.entry)}</span>
                     <span className="pos-row__num mono">{p.liquidation !== null ? dollars(p.liquidation) : 'none'}</span>
@@ -189,7 +190,7 @@ export function Protect() {
 
           {shown && shown.others.length > 0 && (
             <p className="ticket__note">
-              Also open, not covered because Airbag lists SOL only:{' '}
+              Also open, but Airbag only covers SOL for now:{' '}
               {shown.others.map((o) => `${o.symbol} ${o.side} ${o.size.toLocaleString('en-US', { maximumFractionDigits: 4 })}`).join(' · ')}
               {shown.truncated ? ' · and more' : ''}.
             </p>
@@ -198,6 +199,7 @@ export function Protect() {
       </div>
 
       <div className="app__pane app__pane--open">
+        {picked && picked.status === 'found' && board && <PositionChart p={picked} board={board} />}
         {picked && picked.status === 'found' && board && now !== null ? (
           <CoverTicket key={`${wallet}:${picked.id}`} p={picked} board={board} now={now} nowSeconds={nowSeconds} />
         ) : picked && picked.status !== 'found' ? (
@@ -213,24 +215,10 @@ export function Protect() {
           <section className="ticket" aria-labelledby="cover-how-h">
             <div className="ticket__head">
               <p id="cover-how-h" className="ticket__title">
-                How the cover pays
+                Pick a trade to see its cover
               </p>
-              <span className="ui-meta">One Yes at the liquidation price</span>
+              <span className="ui-meta">Cover pays if SOL hits the trade&rsquo;s liquidation price</span>
             </div>
-            <ol className="shot__steps">
-              <li>
-                <span className="shot__dot" />
-                Airbag reads the position and Hawkeye&rsquo;s liquidation price
-              </li>
-              <li>
-                <span className="shot__dot" />
-                You buy a Yes at that price, for one, three or seven days
-              </li>
-              <li>
-                <span className="shot__dot shot__dot--on" />
-                If Pyth&rsquo;s SOL price touches it, the pool pays you in USDC
-              </li>
-            </ol>
           </section>
         )}
         {board && <Positions board={board} nowSeconds={nowSeconds} label />}
