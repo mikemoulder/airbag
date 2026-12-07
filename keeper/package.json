@@ -8,6 +8,7 @@
     "test": "node --import tsx --test src/keeper.test.ts",
     "measure:vol": "tsx scripts/measure-volatility.ts",
     "backtest": "tsx scripts/backtest.ts",
+    "study:pricing": "tsx scripts/pricing-study.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
