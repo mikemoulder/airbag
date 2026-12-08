@@ -253,7 +253,7 @@ Real transactions on devnet, Dec 3 to 5, 2026 (explorer links):
 Times are block times, to the second, as the explorer shows them. Each proof carries the
 Pyth publish time it used in its event, and `npm run receipt -- <signature>` prints both.
 
-Tests, all passing on Dec 4 and 5:
+Tests, all passing on Dec 8:
 
 | Suite | Tests | Run |
 |---|---|---|
@@ -323,7 +323,7 @@ sponsor's reserve still hold.
 **Real, read-only on mainnet:** Phoenix positions and Hawkeye liquidation prices for any
 wallet you enter in Protect.
 
-**Recorded:** when Phoenix cannot be reached, Protect shows a recorded response for its two
+**Recorded:** when Phoenix cannot be reached, Protect shows a recorded response for its
 sample wallets, labelled as recorded.
 
 **Not built:** sub-second touches from Hermes (touches resolve at the devnet account's
@@ -358,7 +358,7 @@ volatility; the web app with receipts for every transaction; a browser test of t
 Protect paths; a Surfpool run of a market's whole life against a cloned Pyth account; a
 backtest of October 2025.
 
-**Next:** the deployed app; Hermes updates posted by the keeper for sub-second touches; a
+**Next:** Hermes updates posted by the keeper for sub-second touches; a
 jump term in the touch probability for short, far moves and a volatility term structure,
 fitted on data outside October and scored by the same study.
 
@@ -380,6 +380,19 @@ docs/                 the architecture: design, invariants and measurements
 design/               the day-one product explainer and interface mockups
 assets/screenshots/   the images in this README
 ```
+
+## Why Solana
+
+- **The oracle is an account the program can read.** Pyth posts each price on Solana as a
+  Wormhole-verified `PriceUpdateV2` account, so the program checks the proof itself in the
+  same transaction that settles the market: 16,937 CU, landing 3 to 5 s after Pyth published.
+- **The perp positions are public state.** Phoenix's positions and its Hawkeye margin
+  simulation run on Solana, so Protect reads any trader's liquidation price from the venue's
+  own math with no API key and no permission from the trader.
+- **Small trades stay worth making.** A transaction fee is a fraction of a cent and a buy
+  confirms 0.8 to 1.9 s after the click (measured from the browser), so $0.04 of cover for a
+  $79 payout is a sensible trade, and the keeper can push every payout to every holder
+  instead of waiting for them to claim.
 
 ## Why it matters
 
