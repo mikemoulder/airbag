@@ -381,6 +381,11 @@ design/               the day-one product explainer and interface mockups
 assets/screenshots/   the images in this README
 ```
 
+Open-source components: the app's base styles and motion in `app/public/assets` come from the
+MIT-licensed tasteskill kit (its licence is kept beside it), the charts are TradingView's
+Lightweight Charts (Apache 2.0), and the rest are the packages in each `package.json`.
+Everything else in the repository was written during the hackathon.
+
 ## Why Solana
 
 - **The oracle is an account the program can read.** Pyth posts each price on Solana as a
