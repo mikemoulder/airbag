@@ -110,5 +110,196 @@
       }
     ],
     "truncated": false
+  },
+  "6qmpC6JnxSQiEpGyqjhDX9JupB6amm55jBZf2iJrssuv": {
+    "wallet": "6qmpC6JnxSQiEpGyqjhDX9JupB6amm55jBZf2iJrssuv",
+    "source": "live",
+    "fetchedAt": "2026-12-08T07:23:31.512Z",
+    "positions": [
+      {
+        "id": "1-478903858-172-1",
+        "symbol": "SOL",
+        "side": "long",
+        "traderPdaIndex": 0,
+        "subaccount": 0,
+        "size": 2.65,
+        "entry": 59.247698113207555,
+        "openedAt": "2026-12-08T07:15:31Z",
+        "status": "found",
+        "mark": 59.18,
+        "liquidation": 29.54,
+        "liquidationLevel": "2954000000",
+        "collateral": 293.594682,
+        "maintenance": 5.44456,
+        "lossToLiquidation": 78.55,
+        "hawkeyeMs": 25,
+        "computeUnits": 122187
+      }
+    ],
+    "others": [],
+    "truncated": false
+  },
+  "sp1nLqqjVZ1kTusFjJmHp1xHDpH6M4F7KXCr1iJ3xpX": {
+    "wallet": "sp1nLqqjVZ1kTusFjJmHp1xHDpH6M4F7KXCr1iJ3xpX",
+    "source": "live",
+    "fetchedAt": "2026-12-08T07:23:31.953Z",
+    "positions": [
+      {
+        "id": "1-477555043-1056-2",
+        "symbol": "SOL",
+        "side": "short",
+        "traderPdaIndex": 0,
+        "subaccount": 0,
+        "size": 19438.88,
+        "entry": 58.58908088827136,
+        "openedAt": "2026-12-04T23:16:51Z",
+        "status": "found",
+        "mark": 59.18,
+        "liquidation": 364.74,
+        "liquidationLevel": "36474000000",
+        "collateral": 6356834.964489,
+        "maintenance": 269796.967852,
+        "lossToLiquidation": 5939744.17,
+        "hawkeyeMs": 13,
+        "computeUnits": 187029
+      }
+    ],
+    "others": [
+      {
+        "symbol": "UNI",
+        "side": "short",
+        "size": 28.6
+      },
+      {
+        "symbol": "ENA",
+        "side": "short",
+        "size": 168
+      },
+      {
+        "symbol": "PONS",
+        "side": "long",
+        "size": 32987
+      },
+      {
+        "symbol": "ANSEM",
+        "side": "short",
+        "size": 21846
+      },
+      {
+        "symbol": "DRV",
+        "side": "short",
+        "size": 2460
+      },
+      {
+        "symbol": "SKR",
+        "side": "long",
+        "size": 207752
+      },
+      {
+        "symbol": "FARTCOIN",
+        "side": "short",
+        "size": 110836
+      },
+      {
+        "symbol": "ETH",
+        "side": "long",
+        "size": 122.512
+      },
+      {
+        "symbol": "XLM",
+        "side": "long",
+        "size": 114575
+      },
+      {
+        "symbol": "AAVE",
+        "side": "long",
+        "size": 254.57
+      },
+      {
+        "symbol": "LINK",
+        "side": "long",
+        "size": 1331.8
+      },
+      {
+        "symbol": "ONDO",
+        "side": "long",
+        "size": 6562
+      },
+      {
+        "symbol": "TRX",
+        "side": "short",
+        "size": 61144
+      },
+      {
+        "symbol": "FIL",
+        "side": "short",
+        "size": 6880.2
+      },
+      {
+        "symbol": "WLD",
+        "side": "long",
+        "size": 88215
+      },
+      {
+        "symbol": "SUI",
+        "side": "short",
+        "size": 35692
+      },
+      {
+        "symbol": "METADAO",
+        "side": "short",
+        "size": 559.4
+      },
+      {
+        "symbol": "MEGA",
+        "side": "short",
+        "size": 510126
+      },
+      {
+        "symbol": "BTC",
+        "side": "short",
+        "size": 46.8613
+      }
+    ],
+    "truncated": true
+  },
+  "EibQ2VYpzj18qSdEBkmxWVzde7FzamTxVG9rZyY689Yj": {
+    "wallet": "EibQ2VYpzj18qSdEBkmxWVzde7FzamTxVG9rZyY689Yj",
+    "source": "live",
+    "fetchedAt": "2026-12-08T07:23:32.561Z",
+    "positions": [
+      {
+        "id": "1-476923856-723-2",
+        "symbol": "SOL",
+        "side": "short",
+        "traderPdaIndex": 0,
+        "subaccount": 0,
+        "size": 658.33,
+        "entry": 60.45229363066121,
+        "openedAt": "2026-12-03T09:39:43Z",
+        "status": "found",
+        "mark": 59.18,
+        "liquidation": 784.79,
+        "liquidationLevel": "78479000000",
+        "collateral": 489126.603242,
+        "maintenance": 1887.335208,
+        "lossToLiquidation": 477690.83,
+        "hawkeyeMs": 16,
+        "computeUnits": 123099
+      }
+    ],
+    "others": [
+      {
+        "symbol": "ETH",
+        "side": "short",
+        "size": 13.13
+      },
+      {
+        "symbol": "BTC",
+        "side": "short",
+        "size": 1.2368
+      }
+    ],
+    "truncated": false
   }
 }

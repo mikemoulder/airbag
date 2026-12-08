@@ -8,7 +8,11 @@ const file = fileURLToPath(new URL('../src/lib/fixtures/protect.json', import.me
 const [base = 'http://localhost:3000', ...given] = process.argv.slice(2);
 const wallets = given.length
   ? given
-  : ['ExBBZcTFEL1CYXbF88C5mUMeT7y6PwSEMy6kRVnZUhwH', 'J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH'];
+  : [
+      '6qmpC6JnxSQiEpGyqjhDX9JupB6amm55jBZf2iJrssuv',
+      'sp1nLqqjVZ1kTusFjJmHp1xHDpH6M4F7KXCr1iJ3xpX',
+      'EibQ2VYpzj18qSdEBkmxWVzde7FzamTxVG9rZyY689Yj',
+    ];
 
 const saved = JSON.parse(await readFile(file, 'utf8'));
 for (const wallet of wallets) {

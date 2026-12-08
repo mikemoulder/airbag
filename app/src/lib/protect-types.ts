@@ -52,8 +52,16 @@ export type ProtectView = {
   note?: string;
 };
 
-/** Public Phoenix traders with open SOL positions, found from the public fills feed (Dec 3). */
+/**
+ * Public Phoenix traders with open SOL positions, found from the signers of recent Phoenix
+ * program transactions. Positions change, so the page opens on the first that Hawkeye still gives
+ * a liquidation price (Dec 8: a 2.65 SOL long at $29.54, then shorts with deep collateral, which
+ * stay coverable longest; the Dec 3 pair had added margin until no price was left in bounds).
+ */
 export const SAMPLE_WALLETS = [
+  '6qmpC6JnxSQiEpGyqjhDX9JupB6amm55jBZf2iJrssuv',
+  'sp1nLqqjVZ1kTusFjJmHp1xHDpH6M4F7KXCr1iJ3xpX',
+  'EibQ2VYpzj18qSdEBkmxWVzde7FzamTxVG9rZyY689Yj',
   'ExBBZcTFEL1CYXbF88C5mUMeT7y6PwSEMy6kRVnZUhwH',
   'J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH',
 ] as const;
