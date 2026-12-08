@@ -214,26 +214,56 @@
 /* ---- the home page's pictures: small Airbag screens drawn on the kit's UI tokens (base.css).
    Page CSS inside a visual only (sections-library.md). */
 /* the drawn screens are Airbag's own UI: white, ink and the logo's yellow, whatever ground they sit on */
-.herowin, .shot {
+.mkt, .shot {
   --fx-bg: var(--p-bg); --fx-surface: var(--p-surface); --fx-ink: var(--p-ink); --fx-muted: var(--p-muted);
   --fx-accent: var(--p-accent); --fx-accent-ink: var(--p-accent-ink);
 }
-.herowin__body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-.herowin__list { display: grid; gap: 2px; align-content: start; padding: 8px; border-right: 1px solid var(--u-line); }
-.herowin__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 8px 10px; border-radius: 8px; }
-.herowin__row b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.herowin__row .ui-chip { grid-column: 1 / -1; justify-self: start; }
-.herowin__row.is-on { background: var(--u-fill-2); }
-.herowin__thread { display: grid; gap: 10px; align-content: start; padding: 16px 18px; }
-.herowin__msg { max-width: 88%; padding: 10px 14px; border-radius: 14px; background: var(--u-fill-2); line-height: 1.45; }
-.herowin__msg small { display: block; margin-top: 2px; font-size: 12px; color: var(--u-muted); }
-.herowin__msg--me { justify-self: end; background: var(--u-ink); color: var(--u-bg); border-bottom-right-radius: 4px; }
-.herowin__msg--me small { color: color-mix(in oklab, var(--u-bg) 72%, transparent); }
-.herowin__msg--paid { justify-self: start; border-bottom-left-radius: 4px; background: var(--u-tint); }
-.herowin__tool { display: flex; align-items: center; gap: 8px; color: var(--u-muted); }
-.herowin__tool::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--u-accent); box-shadow: 0 0 0 3px var(--u-tint-2); }
-.herowin__acts { display: flex; gap: 8px; }
-@media (max-width: 639px) { .herowin__body { grid-template-columns: minmax(0, 1fr); } .herowin__list { display: none; } }
+/* the split hero's picture: one market window on the silk frame, the paid card under it */
+.hero__stage { background: #0d1116; }
+.mkt { position: absolute; z-index: 1; top: 48px; right: 40px; width: min(500px, calc(100% - 80px)); overflow: hidden; }
+.mkt .ui-head { border-bottom: 1px solid var(--u-line); }
+.mkt__pill { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #ffd84a; color: #101418; font-size: 12px; font-weight: 500; }
+.mkt__q { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 14px 18px 8px; }
+.mkt__q > div:first-child { display: grid; gap: 2px; }
+.mkt__q b { font-weight: 500; font-size: 15px; line-height: 20px; }
+.mkt__px { display: flex; gap: 6px; flex: none; }
+.mkt__px > span { height: 28px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 6px; font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.mkt__yes { background: #e3f4e8; color: #17663a; }
+.mkt__no { background: var(--u-fill-2); color: var(--u-muted); }
+.mkt__chart { display: block; width: calc(100% - 36px); height: 132px; margin: 4px 18px 0; overflow: visible; }
+.mkt__line { fill: none; stroke: #101418; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.mkt__level { stroke: #17663a; stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.mkt__dot { fill: #ffd84a; stroke: #101418; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.mkt__axis { display: flex; justify-content: space-between; padding: 6px 18px 12px; font-size: 11.5px; }
+.mkt__lvl { color: #17663a; }
+/* the keeper's console: a terminal pane at the foot of the window */
+.mkt__log { display: grid; gap: 0; padding: 10px 0 12px; background: #0f1419; color: #d9dee3; font-family: var(--f-mono, ui-monospace, monospace); font-size: 12px; line-height: 26px; }
+.mkt__logh { display: flex; gap: 10px; padding: 0 16px 4px; color: #7d8792; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.mkt__logh > :first-child { color: #ffd84a; }
+.mkt__ln { display: grid; grid-template-columns: 64px 52px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 16px; }
+.mkt__t { color: #7d8792; }
+.mkt__tag { color: #9fb3c8; }
+.mkt__txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkt__note { color: #7d8792; }
+.mkt__ln--ok .mkt__tag, .mkt__ln--ok .mkt__note { color: #6fd39a; }
+.mkt__ln--paid { background: rgba(255, 216, 74, 0.1); box-shadow: inset 2px 0 0 #ffd84a; }
+.mkt__ln--paid .mkt__tag, .mkt__ln--paid .mkt__note { color: #ffd84a; }
+.hero__float { left: 32px; bottom: 40px; text-decoration: none; }
+.hero__float .ly-float__title { font-variant-numeric: tabular-nums; }
+/* the partners the product runs on, in their own colours, under the buttons */
+.hero__partners { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, max-content); gap: 12px 28px; }
+.hero__text > .hero__partners { margin-top: var(--s-8, 64px); }
+.hero__partners li { display: flex; align-items: center; gap: 10px; font-size: var(--t-small); color: var(--muted); }
+.hero__partners .ic-tile { --tile-bg: #fff; }
+@media (max-width: 1279px) { .mkt { right: 24px; top: 32px; width: calc(100% - 48px); } }
+@media (max-width: 1023px) { .hero__partners { display: none; } .mkt { left: 24px; right: 24px; width: auto; } }
+@media (max-width: 639px) {
+  .mkt { top: 16px; left: 16px; right: 16px; }
+  .mkt__chart, .mkt__axis, .mkt__px, .hero__float { display: none; }
+  .mkt__q { padding-bottom: 12px; }
+  .mkt__ln { grid-template-columns: 56px minmax(0, 1fr); }
+  .mkt__tag, .mkt__note, .mkt .ui-head > .ui-meta { display: none; }
+}
 
 .ui .shot__body { display: grid; padding: 4px 16px 16px; }
 .shot__row { display: grid; grid-template-columns: 104px auto auto; justify-content: start; align-items: center; gap: 12px; min-height: 40px; border-bottom: 1px solid var(--u-line); }
@@ -245,6 +275,10 @@
 .shot__checks li { display: flex; align-items: center; gap: 10px; min-height: 36px; border-bottom: 1px solid var(--u-line); }
 .shot__checks .ui-icon { color: var(--u-ink); }
 .shot__row--paid b { color: var(--u-ink); }
+.shot__venue { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 4px; border-radius: 999px; background: #101418; color: #f4f1e8; font-size: 12px; font-weight: 500; }
+.shot__venue .ic { width: 16px; height: 16px; border-radius: 4px; }
+.shot__pos { display: inline-flex; align-items: center; gap: 6px; }
+.shot__pos .ic { width: 16px; height: 16px; }
 .shot__body--times .shot__row { grid-template-columns: 64px auto auto; }
 
 /* split text (split-text-left, faq): h2, 24px, the lines, 24px, the facts, 24px, one link */
@@ -497,7 +531,43 @@ main > section.app-page#protect-app > .wrap > .app.fill { flex: none; }
 .faq-code { --ratio: 0px; flex: 1 1 0; min-height: 280px; margin-top: var(--s-4); padding: 0; align-self: stretch; }
 @media (max-width: 1279px) { #faq .grid.fill { flex: 1 0 auto; } .faq-code { flex: none; height: 320px; } }
 .faq-code__piece { --ax: 32px; --ay: 32px; width: 720px; }
-.ui .shot__code { margin: 0; padding: 14px 16px; font: 400 12.5px/20px var(--font-mono); color: var(--u-ink); white-space: pre; tab-size: 4; }
+/* the code excerpt as an editor: dark, numbered, the Rust tokens in four quiet colours */
+.ui.ed { background: #0f1419; color: #d9dee3; border-color: #0f1419; }
+.ed__tabs { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px 0 0; background: #0a0e12; border-bottom: 1px solid #1d252e; }
+.ed__tab { display: inline-flex; align-items: center; gap: 8px; height: 100%; padding: 0 14px 0 10px; background: #0f1419; box-shadow: inset 0 2px 0 #ffd84a; font: 500 12.5px/1 var(--font-mono); color: #f4f1e8; }
+.ed__tab .ic-tile { --tile-bg: #f4f1e8; }
+.ed__path { font: 400 12px/1 var(--font-mono); color: #7d8792; }
+.ui .ed__code { margin: 0; padding: 12px 0 16px; font: 400 12.5px/21px var(--font-mono); white-space: pre; tab-size: 4; counter-reset: none; }
+.ed__ln { display: grid; grid-template-columns: 44px auto; }
+.ed__no { padding-right: 14px; text-align: right; color: #4b5560; user-select: none; }
+.tok-mac { color: #ffd84a; }
+.tok-kw { color: #ff9e7a; }
+.tok-const { color: #8fd3ff; }
+.tok-ty { color: #6fd39a; }
+.tok-num { color: #f4c68b; }
+.tok-op { color: #9aa3ad; }
+
+/* the settlement steps' terminals */
+.ui.term { background: #0f1419; color: #d9dee3; border-color: #0f1419; }
+.term__head { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 14px; background: #0a0e12; border-bottom: 1px solid #1d252e; }
+.term__head .ui-dots i { background: #2a333d; }
+.term__title { font: 500 12.5px/1 var(--font-mono); color: #f4f1e8; }
+.term__meta { font: 400 12px/1 var(--font-mono); color: #7d8792; }
+.term__body { display: grid; padding: 10px 0 14px; font: 400 12.5px/25px var(--font-mono); }
+.term__ln { display: flex; align-items: center; gap: 0; padding: 0 16px; white-space: nowrap; overflow: hidden; }
+.term__k { flex: none; width: 84px; color: #9fb3c8; }
+.term__t { flex: none; width: 76px; color: #7d8792; }
+.term__ps { color: #ffd84a; margin-right: 10px; }
+.term__cmd { color: #f4f1e8; }
+.term__dim { color: #7d8792; }
+.term__ln--ok, .term__ln--ok .term__k { color: #6fd39a; }
+.term__ln--paid { background: rgba(255, 216, 74, 0.1); box-shadow: inset 2px 0 0 #ffd84a; }
+.term__ln--paid .term__k { color: #ffd84a; }
+.term__check .term__k { width: 72px; }
+.term__tick { flex: none; width: 14px; height: 14px; margin-right: 10px; fill: none; stroke: #6fd39a; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.term__caret { display: inline-block; width: 8px; height: 15px; background: #d9dee3; animation: term-blink 1.1s steps(1) infinite; }
+@keyframes term-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .term__caret { animation: none; } }
 @media (max-width: 639px) { .faq-code { height: 280px; min-height: 0; } .faq-code__piece { --ax: 16px; --ay: 16px; width: 640px; } }
 
 /* the footer's name: Familjen's capitals and ascenders stand taller than the kit's .86 line,

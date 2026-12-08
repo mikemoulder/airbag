@@ -58,7 +58,7 @@ const MOMENTS = "document.documentElement.classList.add('mo-js');setTimeout(()=>
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-type="software" data-radius="sharp" data-ground="sand" data-buttons="pill" data-motion="" suppressHydrationWarning>
+    <html lang="en" data-type="software" data-radius="sharp" data-ground="sage" data-buttons="pill" data-motion="" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />

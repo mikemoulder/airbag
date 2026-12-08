@@ -6,20 +6,32 @@ import Link from 'next/link';
 
 import { PROOF_TX } from '@/lib/links';
 
-const CHECKS = [
-  'Written by Pyth',
-  'Signatures verified through Wormhole',
-  'The SOL/USD price',
-  'Inside the market’s time window',
-  'Precise enough to trust',
-  'At or below $68.53',
+// pyth.rs's checks, in the order the program runs them, with this update's values
+const CHECKS: [string, string][] = [
+  ['owner', 'Pyth, rec5…tFJ'],
+  ['type', 'PriceUpdateV2'],
+  ['verified', 'Full, Wormhole'],
+  ['feed', 'SOL/USD, exponent -8'],
+  ['window', 'before 16:55'],
+  ['conf', '0.04% of the price'],
+  ['level', '$68.5068 ≤ $68.53'],
 ];
 
-function Tick() {
+function Term({ title, meta, children }: { title: string; meta: string; children: React.ReactNode }) {
   return (
-    <svg className="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="m3.5 8.4 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <div className="ui ui-panel term" aria-hidden="true">
+      <div className="term__head">
+        <span className="ui-dots">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="term__title">{title}</span>
+        <span className="ui-spacer" />
+        <span className="term__meta">{meta}</span>
+      </div>
+      <div className="term__body">{children}</div>
+    </div>
   );
 }
 
@@ -43,31 +55,17 @@ export function SettleSteps() {
             <div className="panel" role="img" aria-label="The Pyth update: SOL/USD at $68.5068, plus or minus $0.0294, published 16:48:22 UTC">
               <div className="stage stage--fade-b">
                 <div className="at-rise to-edge fit steps__piece">
-                  <div className="ui ui-panel shot" aria-hidden="true">
-                    <div className="ui-head">
-                      <span className="ui-title">Price update</span>
-                      <span className="ui-spacer" />
-                      <span className="ui-chip ui-chip--ink">Full</span>
+                  <Term title="receipt" meta="devnet">
+                    <div className="term__ln term__cmd">
+                      <span className="term__ps">$</span>npm run receipt -- 53iV…
                     </div>
-                    <div className="shot__body">
-                      <div className="shot__row">
-                        <span className="ui-meta">Feed</span>
-                        <b>SOL/USD</b>
-                      </div>
-                      <div className="shot__row">
-                        <span className="ui-meta">Price</span>
-                        <b className="mono">$68.5068</b>
-                      </div>
-                      <div className="shot__row">
-                        <span className="ui-meta">Confidence</span>
-                        <b className="mono">± $0.0294</b>
-                      </div>
-                      <div className="shot__row">
-                        <span className="ui-meta">Published</span>
-                        <b className="mono">16:48:22 UTC</b>
-                      </div>
-                    </div>
-                  </div>
+                    <div className="term__ln"><span className="term__k">account</span>7UVim…LiE</div>
+                    <div className="term__ln"><span className="term__k">feed</span>SOL/USD</div>
+                    <div className="term__ln"><span className="term__k">price</span>$68.5068 ± 0.0294</div>
+                    <div className="term__ln"><span className="term__k">published</span>16:48:22 UTC</div>
+                    <div className="term__ln term__ln--ok"><span className="term__k">verified</span>fully</div>
+                    <div className="term__ln term__dim">slot 529089004</div>
+                  </Term>
                 </div>
               </div>
             </div>
@@ -76,24 +74,20 @@ export function SettleSteps() {
             <span className="step-num">2</span>
             <h3>The program checks it</h3>
             <p>Before anything is paid, Airbag&rsquo;s program checks that the price is genuine, on time, and really hit the level.</p>
-            <div className="panel" role="img" aria-label="Six checks the program runs on the update, all passed">
+            <div className="panel" role="img" aria-label="Seven checks the program runs on the update, all passed, in 16,938 compute units">
               <div className="stage stage--fade-b">
                 <div className="at-rise to-edge fit steps__piece">
-                  <div className="ui ui-panel shot" aria-hidden="true">
-                    <div className="ui-head">
-                      <span className="ui-title">Prove a touch</span>
-                      <span className="ui-spacer" />
-                      <span className="ui-meta">16,937 CU</span>
-                    </div>
-                    <ul className="shot__checks">
-                      {CHECKS.map((c) => (
-                        <li key={c}>
-                          <Tick />
-                          {c}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <Term title="pyth.rs" meta="16,938 CU">
+                    {CHECKS.map(([k, v]) => (
+                      <div className="term__ln term__check" key={k}>
+                        <svg className="term__tick" viewBox="0 0 16 16" aria-hidden="true">
+                          <path d="m3.5 8.4 2.8 2.8 6.2-6.4" />
+                        </svg>
+                        <span className="term__k">{k}</span>
+                        {v}
+                      </div>
+                    ))}
+                  </Term>
                 </div>
               </div>
             </div>
@@ -105,29 +99,15 @@ export function SettleSteps() {
             <div className="panel" role="img" aria-label="$30.00 paid to the Yes holder at 16:49:01 UTC, 39 seconds after Pyth's price">
               <div className="stage stage--fade-b">
                 <div className="at-rise to-edge fit steps__piece">
-                  <div className="ui ui-panel shot" aria-hidden="true">
-                    <div className="ui-head">
-                      <span className="ui-title">Payouts</span>
-                      <span className="ui-spacer" />
-                      <span className="ui-meta">Market 7VSg…</span>
+                  <Term title="keeper" meta="market 7VSg…">
+                    <div className="term__ln"><span className="term__t">16:48:25</span><span className="term__k">prove</span>tip $0.10</div>
+                    <div className="term__ln"><span className="term__t">16:48:55</span><span className="term__k">window</span>closed</div>
+                    <div className="term__ln term__ln--paid"><span className="term__t">16:49:01</span><span className="term__k">claim</span>$30.00 to CqHY…</div>
+                    <div className="term__ln term__dim"><span className="term__t" />25,031 CU</div>
+                    <div className="term__ln term__cmd term__next">
+                      <span className="term__ps">$</span><i className="term__caret" />
                     </div>
-                    <div className="shot__body shot__body--times">
-                      <div className="shot__row">
-                        <span className="ui-meta">16:48:25</span>
-                        <b>Touch proven</b>
-                        <span className="ui-chip ui-chip--plain">tip $0.10</span>
-                      </div>
-                      <div className="shot__row">
-                        <span className="ui-meta">16:48:55</span>
-                        <b>Claims open</b>
-                      </div>
-                      <div className="shot__row shot__row--paid">
-                        <span className="ui-meta">16:49:01</span>
-                        <b>$30.00 paid</b>
-                        <span className="ui-chip ui-chip--ink">Yes</span>
-                      </div>
-                    </div>
-                  </div>
+                  </Term>
                 </div>
               </div>
             </div>
