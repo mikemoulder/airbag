@@ -40,20 +40,12 @@ export function ProtectSplit() {
                       <i />
                     </span>
                     <span className="ui-title">Protect</span>
-                    <span className="ui-meta">ExBB…UhwH</span>
-                    <span className="ui-spacer" />
-                    <span className="shot__venue">
-                      <img className="ic" src="/brand/phoenix.png" alt="" width={16} height={16} />
-                      Phoenix
-                    </span>
+                    <span className="ui-meta">ExBB…UhwH on Phoenix</span>
                   </div>
                   <div className="shot__body">
                     <div className="shot__row">
                       <span className="ui-meta">Position</span>
-                      <b className="shot__pos">
-                        <img className="ic" src="/brand/sol.svg" alt="" width={16} height={16} />
-                        SOL-PERP short 24.93
-                      </b>
+                      <b>SOL-PERP short 24.93 SOL</b>
                     </div>
                     <div className="shot__row">
                       <span className="ui-meta">Entry</span>
@@ -62,7 +54,7 @@ export function ProtectSplit() {
                     <div className="shot__row">
                       <span className="ui-meta">Liquidation price</span>
                       <b className="mono">$97.16</b>
-                      <span className="ui-chip ui-chip--ink">Hawkeye</span>
+                      <span className="ui-chip ui-chip--ink">from Phoenix</span>
                     </div>
                     <div className="shot__cover">
                       <div className="shot__row">

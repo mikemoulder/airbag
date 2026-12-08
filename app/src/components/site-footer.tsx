@@ -98,7 +98,7 @@ export function SiteFooter() {
             </div>
           </div>
           <div className="footer__legal">
-            <span>&copy; 2026 Airbag. Devnet only: test USDC has no value. Product names and logos are trademarks of their owners.</span>
+            <span>&copy; 2026 Airbag. Devnet only: test USDC has no value.</span>
           </div>
         </div>
       </div>

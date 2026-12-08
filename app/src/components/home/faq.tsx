@@ -26,27 +26,6 @@ require!(
     AirbagError::PriceConfidenceTooWide
 );`;
 
-// A small Rust highlighter for the excerpt: macros, keywords, constants, paths and numbers.
-const TOKEN = /([A-Za-z_][A-Za-z0-9_]*!)|\b(match|return|as|self|let|if)\b|\b([A-Z][A-Z0-9_]{2,})\b|\b(AirbagError|u128)\b|\b(\d[\d_]*)\b|(=>|>=|<=|==|&&|\.\.)/g;
-const KIND = ['mac', 'kw', 'const', 'ty', 'num', 'op'] as const;
-
-function highlight(line: string) {
-  const out: React.ReactNode[] = [];
-  let last = 0;
-  for (const m of line.matchAll(TOKEN)) {
-    if (m.index > last) out.push(line.slice(last, m.index));
-    const k = KIND[m.slice(1).findIndex((g) => g !== undefined)];
-    out.push(
-      <span className={`tok-${k}`} key={m.index}>
-        {m[0]}
-      </span>,
-    );
-    last = m.index + m[0].length;
-  }
-  if (last < line.length) out.push(line.slice(last));
-  return out;
-}
-
 const ITEMS = [
   {
     q: 'What does "reach" mean exactly?',
@@ -84,24 +63,17 @@ export function Faq() {
             >
               <div className="stage stage--fade-br">
                 <div className="at-corner to-edge faq-code__piece">
-                  <div className="ui ui-panel ed" aria-hidden="true">
-                    <div className="ed__tabs">
-                      <span className="ed__tab">
-                        <span className="ic-tile ic-tile--24 ic-tile--flat">
-                          <img className="ic" src="/assets/icons/rust.svg" alt="" width={14} height={14} />
-                        </span>
-                        pyth.rs
+                  <div className="ui ui-panel shot" aria-hidden="true">
+                    <div className="ui-head">
+                      <span className="ui-dots">
+                        <i />
+                        <i />
+                        <i />
                       </span>
-                      <span className="ed__path">programs/airbag/src</span>
+                      <span className="ui-title">pyth.rs</span>
+                      <span className="ui-meta">programs/airbag/src</span>
                     </div>
-                    <pre className="ed__code">
-                      {CODE.split('\n').map((line, i) => (
-                        <span className="ed__ln" key={i}>
-                          <span className="ed__no">{i + 1}</span>
-                          <span>{highlight(line)}</span>
-                        </span>
-                      ))}
-                    </pre>
+                    <pre className="shot__code">{CODE}</pre>
                   </div>
                 </div>
               </div>
