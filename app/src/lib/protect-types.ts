@@ -59,9 +59,9 @@ export type ProtectView = {
  * stay coverable longest; the Dec 3 pair had added margin until no price was left in bounds).
  */
 export const SAMPLE_WALLETS = [
-  '6qmpC6JnxSQiEpGyqjhDX9JupB6amm55jBZf2iJrssuv',
-  'sp1nLqqjVZ1kTusFjJmHp1xHDpH6M4F7KXCr1iJ3xpX',
-  'EibQ2VYpzj18qSdEBkmxWVzde7FzamTxVG9rZyY689Yj',
   'ExBBZcTFEL1CYXbF88C5mUMeT7y6PwSEMy6kRVnZUhwH',
+  'EibQ2VYpzj18qSdEBkmxWVzde7FzamTxVG9rZyY689Yj',
+  'sp1nLqqjVZ1kTusFjJmHp1xHDpH6M4F7KXCr1iJ3xpX',
+  '6qmpC6JnxSQiEpGyqjhDX9JupB6amm55jBZf2iJrssuv',
   'J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH',
 ] as const;
