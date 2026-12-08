@@ -137,6 +137,10 @@ export function WalletButton() {
                 ))}
               </ul>
               {connect.error ? <p className="wallet__error">The wallet did not connect. Try again.</p> : null}
+              <p className="t-small muted">
+                Airbag runs on devnet. In Phantom, turn on Settings, Developer Settings, Testnet Mode; in Solflare, pick
+                Devnet under Settings, Network.
+              </p>
             </>
           )}
           {!connected && installed.length === 0 && (
@@ -185,6 +189,13 @@ export function WalletButton() {
                   <dd className="mono">{account.data ? (Number(account.data.lamports) / 1e9).toFixed(3) : '…'}</dd>
                 </div>
               </dl>
+              {!isDemo && account.data && account.data.lamports < 5_000_000n && (
+                <p className="t-small">
+                  No devnet SOL for fees yet. Check the wallet is on devnet, then get some at{' '}
+                  <a className="link" href="https://faucet.solana.com" target="_blank" rel="noreferrer">faucet.solana.com</a>, or
+                  disconnect and use a demo wallet.
+                </p>
+              )}
               {!connected.supportedTransactionVersions.has(1) && (
                 <p className="t-small muted">This wallet signs v0 transactions; Airbag sends it those.</p>
               )}
