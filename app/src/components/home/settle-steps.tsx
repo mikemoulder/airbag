@@ -4,6 +4,7 @@
 
 import Link from 'next/link';
 
+import { Glyph } from '@/components/glyph';
 import { PROOF_TX } from '@/lib/links';
 
 const CHECKS = [
@@ -14,14 +15,6 @@ const CHECKS = [
   'Precise enough to trust',
   'At or below $68.53',
 ];
-
-function Tick() {
-  return (
-    <svg className="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="m3.5 8.4 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 export function SettleSteps() {
   return (
@@ -45,6 +38,7 @@ export function SettleSteps() {
                 <div className="at-rise to-edge fit steps__piece">
                   <div className="ui ui-panel shot" aria-hidden="true">
                     <div className="ui-head">
+                      <Glyph name="radio-tower" size={16} />
                       <span className="ui-title">Price update</span>
                       <span className="ui-spacer" />
                       <span className="ui-chip ui-chip--ink">Full</span>
@@ -81,6 +75,7 @@ export function SettleSteps() {
                 <div className="at-rise to-edge fit steps__piece">
                   <div className="ui ui-panel shot" aria-hidden="true">
                     <div className="ui-head">
+                      <Glyph name="shield-check" size={16} />
                       <span className="ui-title">Prove a touch</span>
                       <span className="ui-spacer" />
                       <span className="ui-meta">16,937 CU</span>
@@ -88,7 +83,7 @@ export function SettleSteps() {
                     <ul className="shot__checks">
                       {CHECKS.map((c) => (
                         <li key={c}>
-                          <Tick />
+                          <Glyph name="check" size={16} />
                           {c}
                         </li>
                       ))}
@@ -107,6 +102,7 @@ export function SettleSteps() {
                 <div className="at-rise to-edge fit steps__piece">
                   <div className="ui ui-panel shot" aria-hidden="true">
                     <div className="ui-head">
+                      <Glyph name="hand-coins" size={16} />
                       <span className="ui-title">Payouts</span>
                       <span className="ui-spacer" />
                       <span className="ui-meta">Market 7VSg…</span>

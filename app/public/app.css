@@ -522,3 +522,12 @@ main > section.app-page#protect-app > .wrap > .app.fill { flex: none; }
 .win--pay .win__amount { color: var(--ink); }
 .win--pay .win__profit { color: var(--yes); font-weight: 500; }
 .market-app .pchart { margin: 0 -24px 8px; padding-left: 24px; }
+
+/* icons on the home page (kit icons.md): glyphs in the step discs, beside the Protect facts, in the
+   settle windows' heads, over the pool facts; real marks in the hero pill and the code window */
+.how b .ic { --ic-s: 16px; }
+.split-text__facts li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--s-2); align-items: start; }
+.split-text__facts li > .ic { margin-top: 0.2em; color: var(--ink); }
+.ui-head > .ic { flex: none; color: var(--u-ink, currentColor); }
+.chapter-facts .fact-ic { margin-bottom: var(--s-3); color: var(--ink); }
+.shot__checks li > .ic { flex: none; color: var(--u-ink); }

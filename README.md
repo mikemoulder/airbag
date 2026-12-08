@@ -383,7 +383,9 @@ assets/screenshots/   the images in this README
 
 Open-source components: the app's base styles and motion in `app/public/assets` come from the
 MIT-licensed tasteskill kit (its licence is kept beside it), the charts are TradingView's
-Lightweight Charts (Apache 2.0), and the rest are the packages in each `package.json`.
+Lightweight Charts (Apache 2.0), the interface icons are Lucide (ISC), the Solana and Rust marks come
+from Simple Icons and SVG Logos (both CC0; the marks stay their owners' trademarks, credits in
+`app/public/assets/icons/icons-credits.json`), and the rest are the packages in each `package.json`.
 Everything else in the repository was written during the hackathon.
 
 ## Why Solana

@@ -91,6 +91,7 @@ export function Faq() {
                         <i />
                         <i />
                       </span>
+                      <img className="ic ic-16" src="/assets/icons/rust.svg" alt="" width={16} height={16} />
                       <span className="ui-title">pyth.rs</span>
                       <span className="ui-meta">programs/airbag/src</span>
                     </div>

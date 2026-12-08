@@ -5,6 +5,8 @@
 
 import Link from 'next/link';
 
+import { Glyph } from '@/components/glyph';
+
 export function ProtectSplit() {
   return (
     <section className="section" id="protect" aria-labelledby="protect-h" style={{ '--hm': 2 } as React.CSSProperties}>
@@ -17,9 +19,18 @@ export function ProtectSplit() {
               gone. Airbag cover pays you back when that happens.
             </p>
             <ul className="split-text__facts">
-              <li>We find your open SOL trades on Phoenix</li>
-              <li>Phoenix&rsquo;s own risk engine gives the exact liquidation price</li>
-              <li>If SOL hits it before your cover ends, you get paid in USDC</li>
+              <li>
+                <Glyph name="search" />
+                We find your open SOL trades on Phoenix
+              </li>
+              <li>
+                <Glyph name="gauge" />
+                Phoenix&rsquo;s own risk engine gives the exact liquidation price
+              </li>
+              <li>
+                <Glyph name="badge-dollar-sign" />
+                If SOL hits it before your cover ends, you get paid in USDC
+              </li>
             </ul>
             <Link className="link" href="/protect">
               Protect a trade

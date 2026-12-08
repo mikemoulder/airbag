@@ -10,6 +10,7 @@ import { Hero } from '@/components/home/hero';
 import { PoolChapter } from '@/components/home/pool-chapter';
 import { ProtectSplit } from '@/components/home/protect-split';
 import { SettleSteps } from '@/components/home/settle-steps';
+import { Glyph } from '@/components/glyph';
 import Link from 'next/link';
 
 export default function Home() {
@@ -25,15 +26,21 @@ export default function Home() {
             </h2>
             <ol className="span-6 start-7 how" aria-label="How a trade works">
               <li>
-                <b>1</b>
+                <b>
+                  <Glyph name="crosshair" size={16} />
+                </b>
                 <span>Choose a price SOL might reach and when the market closes.</span>
               </li>
               <li>
-                <b>2</b>
+                <b>
+                  <Glyph name="scale" size={16} />
+                </b>
                 <span>Buy Yes if you think it gets there, No if you think it won&rsquo;t.</span>
               </li>
               <li>
-                <b>3</b>
+                <b>
+                  <Glyph name="wallet" size={16} />
+                </b>
                 <span>
                   Each winning share pays $1, straight to your wallet. <Link className="link" href="/activity">See recent trades</Link>
                 </span>

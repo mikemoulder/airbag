@@ -9,15 +9,16 @@ import Link from 'next/link';
 
 import { exposureOf } from '@airbag/client';
 
+import { Glyph, type GlyphName } from '@/components/glyph';
 import { CrashChart } from '@/components/pool/crash-chart';
 import { useBoard, useNowSeconds } from '@/hooks/use-board';
 import { usd } from '@/lib/format';
 
-const FACTS = [
-  { name: 'Payouts locked up front', line: 'Each market’s worst case is set aside at every trade.' },
-  { name: 'A live crash test', line: 'What the pool pays if SOL moves up to 50% either way.' },
-  { name: 'Fair share price', line: 'What the pool holds, minus what it owes.' },
-  { name: 'Safe withdrawals', line: 'You can take out anything open markets don’t need.' },
+const FACTS: { icon: GlyphName; name: string; line: string }[] = [
+  { icon: 'lock', name: 'Payouts locked up front', line: 'Each market’s worst case is set aside at every trade.' },
+  { icon: 'activity', name: 'A live crash test', line: 'What the pool pays if SOL moves up to 50% either way.' },
+  { icon: 'chart-no-axes-column', name: 'Fair share price', line: 'What the pool holds, minus what it owes.' },
+  { icon: 'arrow-down-to-line', name: 'Safe withdrawals', line: 'You can take out anything open markets don’t need.' },
 ];
 
 export function PoolChapter() {
@@ -76,6 +77,9 @@ export function PoolChapter() {
         <div className="grid chapter-facts">
           {FACTS.map((f) => (
             <div className="span-3" key={f.name}>
+              <span className="ic-tile ic-tile--glyph ic-tile--40 fact-ic">
+                <Glyph name={f.icon} />
+              </span>
               <h3 className="t-card">{f.name}</h3>
               <p className="muted">{f.line}</p>
             </div>

@@ -25,6 +25,7 @@ export function Hero() {
         <div className="hero-text">
           <div className="hero__c">
             <Link className="pill" href="/activity">
+              <img className="ic ic-16" src="/assets/icons/solana.svg" alt="" width={18} height={16} />
               <span>Live on Solana devnet</span>
               <span className="muted">See recent trades</span>
             </Link>
