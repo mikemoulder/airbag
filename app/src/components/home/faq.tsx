@@ -26,6 +26,27 @@ require!(
     AirbagError::PriceConfidenceTooWide
 );`;
 
+// Light syntax colouring for the excerpt: macros, keywords, constants, numbers and brackets.
+const TOKEN = /([A-Za-z_][A-Za-z0-9_]*!)|\b(match|return|as|self)\b|\b([A-Z][A-Z0-9_]{2,})\b|\b(\d[\d_]*)\b|([[\](){}])/g;
+const KIND = ['mac', 'kw', 'const', 'num', 'punct'] as const;
+
+function highlight(code: string) {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of code.matchAll(TOKEN)) {
+    if (m.index > last) out.push(code.slice(last, m.index));
+    const k = KIND[m.slice(1).findIndex((g) => g !== undefined)];
+    out.push(
+      <span className={`tok-${k}`} key={m.index}>
+        {m[0]}
+      </span>,
+    );
+    last = m.index + m[0].length;
+  }
+  if (last < code.length) out.push(code.slice(last));
+  return out;
+}
+
 const ITEMS = [
   {
     q: 'What does "reach" mean exactly?',
@@ -73,7 +94,7 @@ export function Faq() {
                       <span className="ui-title">pyth.rs</span>
                       <span className="ui-meta">programs/airbag/src</span>
                     </div>
-                    <pre className="shot__code">{CODE}</pre>
+                    <pre className="shot__code">{highlight(CODE)}</pre>
                   </div>
                 </div>
               </div>
